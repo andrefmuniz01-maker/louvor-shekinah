@@ -186,6 +186,11 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{overscroll-behavior-y:none}
 button,.chip,.li,tr.cl,.nav a,.tb a{touch-action:manipulation}
 .tb,#scrim,.fbt,.instal,.mo{display:none}
+.grab{cursor:grab;touch-action:none;color:var(--mut);padding:10px 8px;font-size:20px;line-height:1;user-select:none;-webkit-user-select:none;flex-shrink:0;border-radius:8px}.grab:active{background:var(--bg2)}
+.li[data-i]{transition:transform .15s,background .15s;position:relative}
+.li.drag{background:var(--pri-l);box-shadow:var(--sh2);z-index:5;transition:none!important;cursor:grabbing}
+.sticky-ft{position:sticky;bottom:-8px;background:var(--card);padding:12px 0 4px;margin-top:14px;display:flex;gap:8px;border-top:1px solid var(--line2);z-index:2}
+.sg-add{opacity:.55}
 .fbox{display:contents}
 .focus-ring:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -193,7 +198,7 @@ button,.chip,.li,tr.cl,.nav a,.tb a{touch-action:manipulation}
 /* ---- celular (iPhone e Android) ---- */
 @media(max-width:820px){
  body{font-size:15px;padding-top:env(safe-area-inset-top)}
- #shell{z-index:auto}.li .date{width:50px}.srch .kbd{display:none}
+ .dsk{display:none!important}#shell{z-index:auto}.li .date{width:50px}.srch .kbd{display:none}
  input,select,textarea{font-size:16px;padding:12px 14px;min-height:46px} /* 16px evita o zoom automático do iPhone */
  input[type=checkbox]{min-height:0;width:22px!important;height:22px}
  aside{position:fixed;left:0;top:0;bottom:0;height:auto;width:min(86vw,320px);transform:translateX(-105%);z-index:60;transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:20px 0 50px rgba(0,0,0,.4);padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -648,7 +653,7 @@ function detCulto(c){
  const msg=c.tema||c.texto_base
   ?`<div class="verse" style="margin-bottom:16px"><div class="mut" style="text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:700">Mensagem</div><b style="font-size:17px">${esc(c.tema||'Tema não informado')}</b>${c.texto_base?`<div>📖 ${esc(c.texto_base)}</div>`:''}</div>`
   :(isEd()&&c.data>=hoje()?`<div class="verse" style="margin-bottom:16px">Sem tema da mensagem ainda. <a href="#" onclick="formCulto(${c.id});return false" style="color:var(--pri);font-weight:600">Informe o tema e o texto bíblico</a> para receber sugestões de músicas.</div>`:'');
- const pRep=`<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Repertório ${tempo?`<span class="mut sm">· ~${Math.round(tempo/60)} min`+'</span>':''}</h2>${isEd()?`<button class="btn s sec" onclick="sugDoCulto(${c.id})">✨ Sugerir pelo tema</button>`:''}</div>
+ const pRep=`<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Repertório ${tempo?`<span class="mut sm">· ~${Math.round(tempo/60)} min`+'</span>':''}</h2>${isEd()?`<button class="btn s sec" onclick="sugDoCulto(${c.id})">✨ Sugerir pelo tema</button><button class="btn s" onclick="repSheet(${c.id})">✏️ Editar repertório</button>`:''}</div>
   ${ms.map((x,i)=>{const m=M[x.musica_id];return m?`<div class="li" onclick="detMusica(${m.id})"><span class="num">${i+1}</span><div style="flex:1"><div class="tm">${esc(m.titulo)}</div><div class="mut sm">${esc(m.autor||'')}</div>${x.observacao?`<div class="sm" style="color:#8a5f0c">${esc(x.observacao)}</div>`:''}</div><span class="chip gold">${esc(x.tom||m.tom_original||'—')}</span></div>`:''}).join('')||'<div class="empty">Repertório ainda não definido.'+(isEd()?' Use <b>✨ Sugerir pelo tema</b> ou edite o culto.':'')+'</div>'}</div>`;
  const pEq=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${[0,1,2].map(g=>{const l=c.culto_equipe.filter(e=>grupo(e.funcao)===g);return l.length?`<div class="card"><h2 style="margin-bottom:8px">${GN[g]}</h2>${l.map(pessoa).join('')}</div>`:''}).join('')||'<div class="card empty">Equipe não definida.</div>'}</div>`;
  const pLit=`${c.liturgia?`<div class="card"><h2 style="margin-bottom:8px">Liturgia</h2><pre>${esc(c.liturgia)}</pre></div>`:''}${c.observacoes?`<div class="card"><h2 style="margin-bottom:8px">Observações</h2>${esc(c.observacoes)}</div>`:''}`;
@@ -678,7 +683,7 @@ function formCulto(id){
  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Salvar culto</button><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>${id?`<button type="button" class="btn dng" style="margin-left:auto" onclick="delCulto(${id})">Excluir</button>`:''}</div></form>
 `);
  document.querySelector('#fc [name=data]').onchange=rEq;
- rEq();rMs();
+ rEq();rMs();dragRep();
 }
 function fcTab(i){[0,1,2].forEach(k=>{const e=$('#fp'+k);if(e)e.style.display=k===i?'':'none'});[...$('#fct').children].forEach((b,k)=>b.classList.toggle('on',k===i))}
 function fcCount(){const b=$('#fct');if(!b)return;b.children[0].textContent='👥 Equipe · '+CF.equipe.length;b.children[1].textContent='🎵 Repertório · '+CF.musicas.length}
@@ -700,23 +705,56 @@ function eqPick(i,v){
 }
 function rMs(){
  const M=MAP();
- $('#cms').innerHTML=CF.musicas.map((x,i)=>`<div class="li" style="cursor:default"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(M[x.musica_id]?.titulo||'?')}</b></div>
- <input style="width:70px" placeholder="${esc(M[x.musica_id]?.tom_original||'tom')}" value="${esc(x.tom)}" onchange="CF.musicas[${i}].tom=this.value">
- <button type="button" class="btn s sec" onclick="mvM(${i},-1)">↑</button><button type="button" class="btn s sec" onclick="mvM(${i},1)">↓</button><button type="button" class="btn s dng" onclick="CF.musicas.splice(${i},1);rMs()">×</button></div>`).join('')||'<div class="mut sm">Nenhuma música adicionada.</div>';fcCount();
+ $('#cms').innerHTML=CF.musicas.map((x,i)=>`<div class="li" data-i="${i}" style="cursor:default;padding:8px 4px;gap:8px"><span class="grab" title="Segure e arraste">⠿</span><span class="num">${i+1}</span><div style="flex:1;min-width:0"><b>${esc(M[x.musica_id]?.titulo||'?')}</b><div class="mut sm">${esc(M[x.musica_id]?.autor||'')}</div></div>
+ <input style="width:64px;min-height:40px;padding:8px;text-align:center" placeholder="${esc(M[x.musica_id]?.tom_original||'tom')}" value="${esc(x.tom)}" aria-label="Tom" onchange="CF.musicas[${i}].tom=this.value">
+ <button type="button" class="btn s sec dsk" onclick="mvM(${i},-1)">↑</button><button type="button" class="btn s sec dsk" onclick="mvM(${i},1)">↓</button><button type="button" class="btn s dng" style="min-width:40px;padding:8px" onclick="CF.musicas.splice(${i},1);rMs()" aria-label="Remover">×</button></div>`).join('')||'<div class="mut sm" style="padding:8px 0">Nenhuma música adicionada ainda. Busque abaixo.</div>';fcCount();
 }
 function mvM(i,d){const j=i+d;if(j<0||j>=CF.musicas.length)return;[CF.musicas[i],CF.musicas[j]]=[CF.musicas[j],CF.musicas[i]];rMs()}
+const resM=m=>{const no=CF.musicas.some(x=>x.musica_id===m.id),u=uso(m.id);return `<div class="li ${no?'sg-add':''}" onclick="addM(${m.id})"><div style="flex:1;min-width:0"><b>${esc(m.titulo)}</b><div class="mut sm">${esc(m.autor||'')}${u.last?' · última vez '+D(u.last).toLocaleDateString('pt-BR'):u.n?'':' · nunca tocada'}</div></div>${no?'<span class="chip gr st" style="margin:0">✓ no repertório</span>':`<span class="chip gold" style="margin:0">${esc(m.tom_original||'—')}</span><span class="chip" style="margin:0">+</span>`}</div>`};
 function sugMusica(){
  const q=norm($('#msq').value).split(/\s+/).filter(Boolean);
  if(!q.length){$('#sgm').innerHTML='';return}
- const r=S.musicas.filter(m=>{const h=norm(m.titulo+' '+(m.autor||'')+' '+m.tematica.join(' '));return q.every(w=>h.includes(w))}).slice(0,8);
- $('#sgm').innerHTML=r.map(m=>`<div class="li" onclick="addM(${m.id})"><div style="flex:1"><b>${esc(m.titulo)}</b> <span class="mut sm">${esc(m.autor||'')}</span><div>${m.tematica.slice(0,3).map(t=>`<span class="chip st">${esc(t)}</span>`).join('')}</div></div><span class="chip gold">${esc(m.tom_original||'—')}</span></div>`).join('');
+ const r=S.musicas.filter(m=>{const h=norm(m.titulo+' '+(m.autor||'')+' '+m.tematica.join(' '));return q.every(w=>h.includes(w))}).slice(0,10);
+ $('#sgm').innerHTML=r.map(resM).join('')||'<div class="mut sm" style="padding:8px 0">Nada encontrado.</div>';
 }
 function sugCat(cat){
  if(!cat){$('#sgm').innerHTML='';return}
  const r=S.musicas.filter(m=>m.tema_chave===cat&&!CF.musicas.some(x=>x.musica_id===m.id)).sort((a,b)=>(uso(a.id).last||'0').localeCompare(uso(b.id).last||'0')).slice(0,8);
- $('#sgm').innerHTML=`<div class="mut sm" style="margin:6px 0">Sugestões de “${esc(cat)}” — priorizando as que não são tocadas há mais tempo:</div>`+r.map(m=>`<div class="li" onclick="addM(${m.id})"><div style="flex:1"><b>${esc(m.titulo)}</b> <span class="mut sm">${esc(m.autor||'')}</span></div><span class="chip st">${uso(m.id).last?'última: '+D(uso(m.id).last).toLocaleDateString('pt-BR'):'nunca tocada'}</span><span class="chip gold">${esc(m.tom_original||'—')}</span></div>`).join('');
+ $('#sgm').innerHTML=`<div class="mut sm" style="margin:6px 0">Sugestões de “${esc(cat)}” — priorizando as que não são tocadas há mais tempo:</div>`+r.map(resM).join('');
 }
-function addM(id){CF.musicas.push({musica_id:id,tom:'',observacao:''});$('#msq').value='';$('#sgm').innerHTML='';rMs()}
+function addM(id){if(CF.musicas.some(x=>x.musica_id===id)){toast('Essa música já está no repertório');return}CF.musicas.push({musica_id:id,tom:'',observacao:''});$('#msq').value='';$('#sgm').innerHTML='';rMs();toast('Adicionada ✓');const l=$('#cms').lastElementChild;l&&l.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function dragList(box,cb){
+ box.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.grab');if(!h)return;
+  const rows=[...box.querySelectorAll('[data-i]')],row=h.closest('[data-i]'),from=rows.indexOf(row);let to=from;const y0=e.clientY;
+  const m0=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2}),hh=row.offsetHeight;
+  row.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}
+  const mv=ev=>{const dy=ev.clientY-y0;row.style.transform='translateY('+dy+'px)';const my=m0[from]+dy;let t=from;rows.forEach((r,k)=>{if(k<from&&my<m0[k])t=Math.min(t,k);if(k>from&&my>m0[k])t=Math.max(t,k)});to=t;
+   rows.forEach((r,k)=>{if(k===from)return;let sh=0;if(from<to&&k>from&&k<=to)sh=-hh;if(from>to&&k<from&&k>=to)sh=hh;r.style.transform=sh?'translateY('+sh+'px)':''});
+   const mo=$('#modal'),mb=mo.getBoundingClientRect();if(ev.clientY>mb.bottom-70)mo.scrollTop+=8;else if(ev.clientY<mb.top+70)mo.scrollTop-=8};
+  const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);rows.forEach(r=>{r.style.transform='';r.classList.remove('drag')});if(to!==from){if(navigator.vibrate)navigator.vibrate(8);cb(from,to)}};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);e.preventDefault();
+ });
+}
+const dragRep=()=>dragList($('#cms'),(a,b)=>{const [x]=CF.musicas.splice(a,1);CF.musicas.splice(b,0,x);rMs()});
+/* editar só o repertório, direto da tela do culto */
+function repSheet(cid){
+ const c=S.cultos.find(x=>x.id===cid);if(!c)return;
+ CF={id:cid,equipe:[],musicas:[...c.culto_musicas].sort((a,b)=>a.ordem-b.ordem).map(x=>({musica_id:x.musica_id,tom:x.tom||'',observacao:x.observacao||''}))};
+ openModal(`${mhead('Repertório')}<div class="mut sm" style="margin:-4px 0 10px">${fmtD(c.data)} · ${c.periodo}${c.tema?' · '+esc(c.tema):''}</div>
+ <div id="cms"></div>
+ <label>Adicionar música</label><input id="msq" type="search" enterkeyhint="search" placeholder="Buscar por título, artista ou tema…" oninput="sugMusica()" autocomplete="off">
+ <div style="margin:8px 0 2px"><select onchange="sugCat(this.value)"><option value="">💡 Sugerir por categoria…</option>${allCats().map(([t])=>`<option>${esc(t)}</option>`).join('')}</select></div><div id="sgm"></div>
+ <div class="sticky-ft"><button class="btn" style="flex:1" onclick="repSave(${cid})">Salvar repertório</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+ rMs();dragRep();
+}
+async function repSave(cid){
+ const c=S.cultos.find(x=>x.id===cid),ant=c.culto_musicas.map(({id,...r})=>r);
+ const novos=CF.musicas.map((x,i)=>({culto_id:cid,musica_id:x.musica_id,ordem:i,tom:x.tom||null,observacao:x.observacao||null}));
+ if(!await run(sb.from('culto_musicas').delete().eq('culto_id',cid)))return;
+ if(novos.length&&!await run(sb.from('culto_musicas').insert(novos))){await sb.from('culto_musicas').insert(ant);toast('Não foi possível salvar — repertório anterior mantido');return}
+ toast('Repertório salvo ✓');await loadAll();closeModal();arg=cid;route();
+}
 async function saveCulto(e){
  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
  for(const k in f)if(f[k]==='')f[k]=null;
