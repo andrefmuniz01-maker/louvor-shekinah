@@ -893,10 +893,22 @@ function pedirTroca(id){
  <label>Motivo (opcional)</label><input id="tmo" placeholder="Ex.: viagem de trabalho" maxlength="140">
  <div class="sticky-ft"><button class="btn" style="flex:1" onclick="enviarTroca(${id})">Pedir troca</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
 }
-async function enviarTroca(id){const o=$('#tmo').value.trim();if(await responder(id,'troca',o)){closeModal();toast('Pedido enviado ao líder');route()}}
+async function enviarTroca(id){const o=$('#tmo').value.trim();if(await responder(id,'troca',o)){closeModal();route();avisarSheet(id)}}
+const acharVaga=id=>{for(const c of S.cultos){const e=c.culto_equipe.find(x=>x.id===id);if(e)return{c,e}}};
+const foneWa=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length<=11)d='55'+d;return d};
+function trocaMsg(id){const {c,e}=acharVaga(id);return `Olá! Aqui é ${S.me.nome.split(' ')[0]}. Preciso de uma troca na escala do louvor:\n📅 ${fmtD(c.data)} (${c.periodo})\n🎤 Função: ${e.funcao}\n${e.status_obs?'Motivo: '+e.status_obs+'\n':''}Pode me ajudar a encontrar alguém? Obrigado(a)!`}
+function waTroca(id,fone){const t=encodeURIComponent(trocaMsg(id));window.open(fone?`https://wa.me/${foneWa(fone)}?text=${t}`:`https://wa.me/?text=${t}`,'_blank','noopener')}
+function avisarSheet(id){
+ const lid=S.perfis.filter(p=>['admin','lider'].includes(p.role)&&p.aprovado&&p.telefone&&p.id!==S.me.id);
+ openModal(`${mhead('Pedido registrado ✓')}<p class="mut" style="margin-top:0">O líder já vê o pedido no sistema. Para agilizar, avise direto pelo WhatsApp:</p>
+ ${lid.map(p=>`<button class="btn" style="width:100%;margin-bottom:8px;background:linear-gradient(180deg,#25b862,#128c4a)" onclick="waTroca(${id},'${esc(p.telefone)}')">💬 Avisar ${esc(p.nome.split(' ')[0])} no WhatsApp</button>`).join('')}
+ <button class="btn ${lid.length?'ghost':''}" style="width:100%;margin-bottom:8px" onclick="waTroca(${id})">📤 Escolher outro contato${lid.length?'':' no WhatsApp'}</button>
+ ${lid.length?'':'<div class="mut sm">Nenhum líder cadastrou o telefone ainda — por isso o contato é escolhido na hora.</div>'}
+ <button class="btn ghost" style="width:100%;margin-top:6px" onclick="closeModal()">Agora não</button>`);
+}
 function meusBtns(e){
  if(e.status==='confirmado')return `<button class="btn s ghost" onclick="event.stopPropagation();pedirTroca(${e.id})">Preciso trocar</button>`;
- if(e.status==='troca')return `<button class="btn s ghost" onclick="event.stopPropagation();desfazerResp(${e.id})">Desfazer pedido</button>`;
+ if(e.status==='troca')return `<button class="btn s" style="background:linear-gradient(180deg,#25b862,#128c4a)" onclick="event.stopPropagation();avisarSheet(${e.id})">💬 Avisar no WhatsApp</button><button class="btn s ghost" onclick="event.stopPropagation();desfazerResp(${e.id})">Desfazer pedido</button>`;
  return `<button class="btn s" onclick="event.stopPropagation();confirmar(${e.id})">✓ Confirmo</button><button class="btn s ghost" onclick="event.stopPropagation();pedirTroca(${e.id})">Preciso trocar</button>`;
 }
 function confirmCard(){
