@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%23c59a3c%27/%3E%3Ctext x=%2750%27 y=%2772%27 font-size=%2765%27 text-anchor=%27middle%27 fill=%27%232a1d05%27%3E%E2%9C%9D%3C/text%3E%3C/svg%3E">
+<title>Louvor Shekinah · Sistema da Equipe de Louvor</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap');
+:root{
+ --bg:#f6f4f1;--bg2:#efebe6;--card:#ffffff;--card2:#faf8f5;--ink:#17132a;--mut:#6c6781;--line:#e8e3dc;--line2:#f0ece6;
+ --pri:#5a3fd1;--pri-d:#4630b0;--pri-l:#eeeafd;--pri2:#8d72f0;
+ --acc:#c59a3c;--acc-l:#f8efd9;--acc-d:#8a6a1c;
+ --ok:#1b8a5a;--ok-l:#e3f4ec;--err:#c23b2e;--err-l:#fbe9e6;
+ --side:#100b24;--side2:#1a1240;
+ --r:16px;--sh:0 1px 2px rgba(23,19,42,.05),0 6px 24px -8px rgba(23,19,42,.10);--sh2:0 2px 4px rgba(23,19,42,.06),0 18px 40px -12px rgba(60,40,160,.22);
+ --serif:'Fraunces',Georgia,'Times New Roman',serif;
+}
+[data-theme=dark]{
+ --bg:#0d0a1c;--bg2:#120e26;--card:#17122f;--card2:#1c1638;--ink:#f1eefb;--mut:#a39dc0;--line:#2a2350;--line2:#221c44;
+ --pri:#8d72f0;--pri-d:#a58ef5;--pri-l:#26204d;--pri2:#b3a1f7;--acc:#e0b95a;--acc-l:#33290f;--acc-d:#e0b95a;
+ --ok:#4fd29a;--ok-l:#12372a;--err:#ff7a6b;--err-l:#3a1814;--side:#080614;--side2:#120c30;
+ --sh:0 1px 2px rgba(0,0,0,.4),0 8px 28px -10px rgba(0,0,0,.6);--sh2:0 18px 44px -14px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(900px 500px at 85% -10%,rgba(90,63,209,.08),transparent 60%),radial-gradient(700px 400px at 0% 100%,rgba(197,154,60,.07),transparent 60%);pointer-events:none;z-index:0}
+button{font:inherit;cursor:pointer}
+a{color:var(--pri)}
+input,select,textarea{font:inherit;width:100%;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px color-mix(in srgb,var(--pri) 18%,transparent)}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mut) 70%,transparent)}
+input[type=checkbox]{accent-color:var(--pri)}
+textarea{min-height:92px;resize:vertical}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
+h1{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.15}
+h2{font-size:16px;font-weight:650;margin:0;letter-spacing:-.005em}h3{font-size:15px;font-weight:600;margin:0}
+.mut{color:var(--mut)}.sm{font-size:12px}
+::selection{background:color-mix(in srgb,var(--pri) 30%,transparent)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 35%,transparent);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+
+/* layout */
+#shell{display:flex;min-height:100vh;position:relative;z-index:1}
+aside{width:256px;background:radial-gradient(500px 300px at 0% 0%,rgba(141,114,240,.22),transparent 60%),linear-gradient(180deg,var(--side),var(--side2));color:#cfc8ec;display:flex;flex-direction:column;padding:20px 14px;position:sticky;top:0;height:100vh;flex-shrink:0;border-right:1px solid rgba(255,255,255,.05)}
+.brand{display:flex;gap:12px;align-items:center;padding:2px 10px 22px}
+.brand .lg{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#f3d58a,var(--acc));display:grid;place-items:center;color:#2a1d05;font-size:22px;font-weight:700;box-shadow:0 8px 20px -6px rgba(197,154,60,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.brand b{display:block;color:#fff;font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:.01em}
+.brand span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);opacity:.9}
+.navt{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(207,200,236,.45);padding:14px 12px 6px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:#cfc8ec;text-decoration:none;cursor:pointer;margin-bottom:2px;position:relative;transition:background .15s,color .15s}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.on{background:linear-gradient(90deg,rgba(141,114,240,.28),rgba(141,114,240,.06));color:#fff;font-weight:600}
+.nav a.on::before{content:'';position:absolute;left:-14px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(var(--acc),#f3d58a)}
+.nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.nav .bd{margin-left:auto;background:var(--acc);color:#2a1d05;border-radius:99px;font-size:11px;font-weight:700;padding:1px 8px}
+.srch{margin:0 4px 6px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:#b9b1dc;border-radius:12px;padding:9px 12px;cursor:pointer;font-size:13px}
+.srch:hover{background:rgba(255,255,255,.11)}.srch .kbd{margin-left:auto;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#b9b1dc}
+.me{margin-top:auto;border-top:1px solid rgba(255,255,255,.08);padding:14px 6px 0;font-size:13px}
+.me b{color:#fff;display:block;line-height:1.2}.me .sm{color:#a99fd6}
+.me .acts{display:flex;gap:8px;margin-top:10px}
+.me button{flex:1;background:rgba(255,255,255,.08);color:#e8e3fb;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 10px;transition:background .15s}
+.me button:hover{background:rgba(255,255,255,.15)}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0;box-shadow:0 4px 10px -3px rgba(90,63,209,.5)}
+main{flex:1;min-width:0;padding:30px 38px 70px;max-width:1240px}
+.top{display:flex;align-items:flex-end;gap:14px;margin-bottom:26px;flex-wrap:wrap}.top .sp{flex:1}
+#ttl .mut{margin-top:4px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px;box-shadow:var(--sh)}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.grid>.card{margin-bottom:0}
+.grid>.card[onclick]{cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+.grid>.card[onclick]:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:color-mix(in srgb,var(--pri) 35%,var(--line))}
+
+/* hero */
+.hero{border-radius:22px;padding:28px 30px;margin-bottom:20px;color:#fff;position:relative;overflow:hidden;background:radial-gradient(600px 300px at 90% 0%,rgba(243,213,138,.35),transparent 60%),radial-gradient(500px 300px at 0% 100%,rgba(141,114,240,.55),transparent 60%),linear-gradient(135deg,#1c1245,#3b2593 60%,#5a3fd1);box-shadow:0 24px 50px -20px rgba(60,40,160,.6)}
+.hero::after{content:'✝';position:absolute;right:26px;top:-24px;font-size:190px;color:rgba(255,255,255,.05);font-family:var(--serif)}
+.hero .eb{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#f3d58a;font-weight:600}
+.hero h2{font-family:var(--serif);font-size:30px;font-weight:600;margin:6px 0 4px;color:#fff;letter-spacing:-.01em}
+.hero .sub{color:#d6cdfa;font-size:14px}
+.hero .pl{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.hero .pl span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);border-radius:12px;padding:7px 12px;font-size:13px}
+.hero .pl b{color:#f3d58a;margin-right:6px}
+.hero .btn{background:#fff;color:#2a1c78}.hero .btn:hover{background:#f3eefe}
+.hero.empty-h{background:linear-gradient(135deg,#1c1245,#3b2593)}
+
+.stat{padding:18px 20px;display:flex;gap:14px;align-items:center}
+.stat .ico{width:44px;height:44px;border-radius:13px;background:var(--pri-l);color:var(--pri);display:grid;place-items:center;flex-shrink:0}
+.stat .ico svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stat.g .ico{background:var(--acc-l);color:var(--acc-d)}
+.stat .n{font-family:var(--serif);font-size:30px;font-weight:600;line-height:1;color:var(--ink)}.stat .l{color:var(--mut);font-size:12.5px;margin-top:4px}
+
+/* ui */
+.btn{background:linear-gradient(180deg,var(--pri),var(--pri-d));color:#fff;border:0;border-radius:11px;padding:10px 18px;font-weight:600;display:inline-flex;align-items:center;gap:7px;box-shadow:0 6px 16px -6px rgba(90,63,209,.55),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .12s,box-shadow .15s,filter .15s;text-decoration:none}
+.btn:hover{filter:brightness(1.08);box-shadow:0 10px 22px -8px rgba(90,63,209,.6),inset 0 1px 0 rgba(255,255,255,.2)}.btn:active{transform:scale(.97)}
+.btn.sec{background:var(--pri-l);color:var(--pri);box-shadow:none}.btn.sec:hover{filter:none;background:color-mix(in srgb,var(--pri) 18%,var(--card))}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.ghost:hover{filter:none;background:var(--card2)}
+.btn.dng{background:var(--err-l);color:var(--err);box-shadow:none}.btn.dng:hover{filter:none;background:color-mix(in srgb,var(--err) 20%,var(--card))}
+.btn.s{padding:6px 12px;font-size:12px;border-radius:9px}
+.chip{display:inline-block;background:var(--pri-l);color:var(--pri);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;margin:0 5px 6px 0;user-select:none;transition:all .15s}
+.chip:not(.st):hover{border-color:var(--pri)}
+.chip.on{background:linear-gradient(180deg,var(--pri),var(--pri-d));color:#fff;box-shadow:0 4px 10px -4px rgba(90,63,209,.6)}
+.chip.gold{background:var(--acc-l);color:var(--acc-d);cursor:default}.chip.st{cursor:default}
+.chip.gr{background:var(--ok-l);color:var(--ok)}.chip.rd{background:var(--err-l);color:var(--err)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:13px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.cl{cursor:pointer;transition:background .12s}tr.cl:hover td{background:var(--card2)}
+.tm{font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:40px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{background:none;border:0;padding:9px 14px;color:var(--mut);border-bottom:2px solid transparent;font-weight:600}
+.tabs button.on{color:var(--pri);border-color:var(--pri)}
+.seg{display:inline-flex;background:var(--bg2);border-radius:12px;padding:4px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--mut);padding:7px 14px;border-radius:9px;font-weight:600;font-size:13px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.date{width:56px;text-align:center;border-radius:14px;background:linear-gradient(180deg,var(--pri-l),color-mix(in srgb,var(--pri) 14%,var(--card)));color:var(--pri);padding:7px 0;flex-shrink:0;border:1px solid color-mix(in srgb,var(--pri) 15%,transparent)}
+.date b{display:block;font-family:var(--serif);font-size:22px;line-height:1}.date span{font-size:10.5px;text-transform:uppercase;font-weight:700;letter-spacing:.08em}
+.li{display:flex;gap:14px;align-items:center;padding:13px 6px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:10px;transition:background .12s}
+.li:last-child{border:0}.li:hover{background:var(--card2)}
+.num{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0}
+.verse{background:var(--acc-l);border-left:3px solid var(--acc);padding:11px 15px;border-radius:10px;margin:10px 0;font-family:var(--serif);font-size:15px}
+pre{white-space:pre-wrap;font:inherit;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:340px;overflow:auto;line-height:1.7}
+.bar{height:7px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pri),var(--pri2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.gold i{background:linear-gradient(90deg,var(--acc),#f3d58a)}
+.kbd{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mut);background:var(--card2);font-family:inherit}
+.banner{background:linear-gradient(90deg,var(--pri-l),var(--acc-l));border:1px solid var(--line);border-radius:12px;padding:11px 15px;margin-bottom:16px;font-size:13px}
+
+/* calendário */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dw{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);text-align:center;padding:4px 0;font-weight:600}
+.cal .dd{min-height:92px;border:1px solid var(--line2);border-radius:12px;padding:7px;background:var(--card2);font-size:12px;position:relative}
+.cal .dd.out{opacity:.35}.cal .dd.today{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+.cal .dd .dn{font-weight:600;color:var(--mut)}
+.cal .ev{display:block;margin-top:4px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .ev.me{background:linear-gradient(135deg,var(--acc),#e3bd63);color:#2a1d05}
+.calh{display:flex;align-items:center;gap:10px;margin-bottom:14px}.calh h2{font-family:var(--serif);font-size:22px;flex:1}
+
+/* modal / paleta */
+#ov{position:fixed;inset:0;background:rgba(14,9,36,.55);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:5vh 14px;z-index:50}
+#ov.on{display:flex}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:740px;padding:26px;box-shadow:0 40px 90px -20px rgba(0,0,0,.55);animation:pop .22s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.modal .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.modal .hd h2{flex:1;font-family:var(--serif);font-size:24px;font-weight:600}
+.x{background:var(--bg2);border:0;width:34px;height:34px;border-radius:50%;font-size:20px;color:var(--mut);line-height:1}.x:hover{background:var(--line)}
+.cmd{max-width:620px;padding:0;overflow:hidden}
+.cmd input{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 22px;font-size:17px;background:transparent}.cmd input:focus{box-shadow:none}
+.cmd .res{max-height:55vh;overflow:auto;padding:8px}
+.cmd .it{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;cursor:pointer}
+.cmd .it.sel,.cmd .it:hover{background:var(--pri-l)}
+.cmd .grp{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);padding:10px 14px 4px}
+.cmd .ft{border-top:1px solid var(--line);padding:9px 18px;font-size:12px;color:var(--mut);display:flex;gap:16px}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(14px);background:#17132a;color:#fff;padding:12px 22px;border-radius:14px;opacity:0;transition:.3s;pointer-events:none;z-index:99;box-shadow:0 18px 40px -12px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+
+/* auth */
+.auth{min-height:100vh;display:grid;place-items:center;background:radial-gradient(700px 400px at 80% 0%,rgba(243,213,138,.25),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(141,114,240,.45),transparent 60%),linear-gradient(135deg,#0f0a26,#2a1b78 70%,#4a33b8);padding:20px;position:relative;z-index:1}
+.auth .box{background:rgba(255,255,255,.96);color:#17132a;border-radius:26px;padding:38px 34px;width:100%;max-width:430px;box-shadow:0 40px 90px -20px rgba(0,0,0,.6)}
+.auth .box input{background:#fff;color:#17132a;border-color:#e8e3dc}
+.auth .box h1{text-align:center;font-size:32px}
+.auth .lg{width:62px;height:62px;border-radius:19px;background:linear-gradient(145deg,#f3d58a,var(--acc));display:grid;place-items:center;font-size:30px;margin:0 auto 14px;color:#2a1d05;font-weight:700;box-shadow:0 14px 28px -10px rgba(197,154,60,.8),inset 0 1px 0 rgba(255,255,255,.6)}
+.auth .box label{color:#6c6781}.auth .box .mut{color:#6c6781}
+.err{color:var(--err);font-size:13px;margin-top:10px}
+.mbtn{display:none}
+#boot{display:grid;place-items:center;min-height:100vh;color:var(--mut);font-family:var(--serif);font-size:20px}
+.sk{background:linear-gradient(90deg,var(--bg2),var(--card2),var(--bg2));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px}
+@keyframes sk{to{background-position:-200% 0}}
+.fade{animation:fd .35s ease both}@keyframes fd{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:820px){
+ aside{position:fixed;left:-270px;z-index:40;transition:.25s;box-shadow:20px 0 50px rgba(0,0,0,.4)}aside.open{left:0}
+ main{padding:18px 14px 70px}h1{font-size:25px}.hero{padding:22px 20px}.hero h2{font-size:24px}
+ .mbtn{display:inline-block;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:8px 13px}
+ .hm{display:none}.cal .dd{min-height:62px;padding:4px}.cal .ev{font-size:9px;padding:2px 4px}
+}
+@media print{aside,.top .btn,.noprint{display:none!important}main{padding:0}body::before{display:none}.card{box-shadow:none}}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="ov" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+const SB_URL='https://kzibbbhhutdhwewrnuoi.supabase.co';
+const SB_KEY='sb_publishable_IsM2YlwCPIgkKiVkG5DPoA_rP0FSFHi';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Copiado!'));
+const D=d=>new Date(d+'T12:00:00');
+const fmtD=d=>D(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+const dayN=d=>D(d).getDate(),monS=d=>D(d).toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
+const hoje=()=>new Date().toISOString().slice(0,10);
+const dur=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';
+const ini=n=>(n||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+const ICON={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+ music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+ book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+ cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+const ic=n=>`<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
+
+/* ---------- estado ---------- */
+let S={me:null,musicas:[],cultos:[],perfis:[],ensaios:[],avisos:[],indis:[]};
+let view='inicio',arg=null;
+const isAdm=()=>S.me&&S.me.role==='admin';
+const isEd=()=>S.me&&['admin','lider'].includes(S.me.role); // administrador e líder: acesso total ao conteúdo
+const canAdd=isEd;
+const ROLE={admin:'Administrador',lider:'Líder',membro:'Membro'};
+try{document.documentElement.dataset.theme=localStorage.getItem('ls-theme')||'light'}catch(e){}
+function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('ls-theme',t)}catch(e){}shell()}
+const FUNCOES=['Ministro','Vocal','Soprano','Contralto','Tenor','Bateria','Baixo','Guitarra','Violão','Teclado','Sonoplastia','Slides','Mídia'];
+const ANDAMENTOS=['Rápido','Moderado','Lento'];
+const ESPECIAIS={ // sugestões de leitura por tema (apoio ao planejamento)
+ 'Adoração':['Salmos 95:6','João 4:24'],'Louvor':['Salmos 150:6','Salmos 34:1'],'Gratidão':['1 Tessalonicenses 5:18','Salmos 107:1'],'Graça':['Efésios 2:8'],
+ 'Esperança':['Romanos 15:13','Jeremias 29:11'],'Confiança':['Salmos 23:1','Provérbios 3:5'],'Fé':['Hebreus 11:1'],'Santidade':['Isaías 6:3','1 Pedro 1:16'],
+ 'Paz':['João 14:27','Filipenses 4:7'],'Salvação':['Romanos 10:9'],'Redenção':['Efésios 1:7'],'Consagração':['Romanos 12:1'],'Espírito Santo':['Atos 2:4','João 14:26'],
+ 'Fidelidade':['Lamentações 3:22-23'],'Vitória':['1 Coríntios 15:57'],'Clamor':['Salmos 34:17'],'Alegria':['Neemias 8:10'],'Soberania':['Salmos 103:19'],'Amor':['1 João 4:19']
+};
+
+/* ---------- início / auth ---------- */
+async function start(){
+ $('#root').innerHTML='<div id="boot">Carregando…</div>';
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session) return authScreen();
+ await boot();
+}
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')authScreen()});
+
+function authScreen(mode='in',msg=''){
+ $('#root').innerHTML=`<div class="auth"><div class="box"><div class="lg">✝</div>
+ <h1 style="text-align:center">Louvor Shekinah</h1><p class="mut" style="text-align:center;margin:4px 0 14px">Igreja Batista Shekinah · Equipe de louvor</p>
+ <form onsubmit="return doAuth(event,'${mode}')">
+ ${mode==='up'?'<label>Nome completo</label><input name="nome" required>':''}
+ <label>E-mail</label><input type="email" name="email" required autocomplete="email">
+ <label>Senha</label><input type="password" name="senha" required minlength="6" autocomplete="${mode==='up'?'new-password':'current-password'}">
+ <button class="btn" style="width:100%;margin-top:18px;justify-content:center">${mode==='up'?'Criar conta':'Entrar'}</button>
+ <div class="err" id="aerr">${msg}</div></form>
+ <p style="text-align:center;margin-top:14px" class="mut">${mode==='up'?'Já tem conta? <a href="#" onclick="authScreen(\'in\');return false">Entrar</a>':'Primeiro acesso? <a href="#" onclick="authScreen(\'up\');return false">Criar conta</a>'}</p>
+ </div></div>`;
+}
+async function doAuth(e,mode){
+ e.preventDefault();const f=new FormData(e.target);const email=f.get('email'),senha=f.get('senha');
+ let r;
+ if(mode==='up'){r=await sb.auth.signUp({email,password:senha,options:{data:{nome:f.get('nome')}}});
+  if(!r.error&&!r.data.session){return authScreen('in','Conta criada! Confirme o e-mail enviado e entre em seguida.')}}
+ else r=await sb.auth.signInWithPassword({email,password:senha});
+ if(r.error){$('#aerr').textContent=r.error.message.includes('Invalid login')?'E-mail ou senha incorretos.':r.error.message;return false}
+ await boot();return false;
+}
+async function sair(){await sb.auth.signOut()}
+
+async function boot(){
+ const {data:{user}}=await sb.auth.getUser();
+ const {data:me}=await sb.from('profiles').select('*').eq('id',user.id).single();
+ S.me=me;
+ if(!me.aprovado){
+  $('#root').innerHTML=`<div class="auth"><div class="box" style="text-align:center"><div class="lg">⏳</div><h2>Aguardando aprovação</h2>
+  <p class="mut">Olá, ${esc(me.nome)}! Seu cadastro foi recebido. Um líder da equipe precisa aprovar seu acesso.</p>
+  <button class="btn sec" onclick="boot()">Verificar novamente</button> <button class="btn ghost" onclick="sair()">Sair</button></div></div>`;return;
+ }
+ await loadAll();
+ const h=location.hash.slice(1).split('/');if(h[0])view=h[0];
+ shell();
+}
+async function loadAll(){
+ const all=async(q)=>{let out=[],i=0;for(;;){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out};
+ const [m,c,p,e,a,i,ig]=await Promise.all([
+  all(()=>sb.from('musicas').select('*').eq('ativo',true).order('titulo')),
+  sb.from('cultos').select('*,culto_equipe(*),culto_musicas(*)').order('data').then(r=>r.data||[]),
+  sb.from('profiles').select('*').order('nome').then(r=>r.data||[]),
+  sb.from('ensaios').select('*').order('data').then(r=>r.data||[]),
+  sb.from('avisos').select('*').order('created_at',{ascending:false}).then(r=>r.data||[]),
+  sb.from('indisponibilidades').select('*').then(r=>r.data||[]),
+  sb.from('integrantes').select('*').eq('ativo',true).order('nome').then(r=>r.data||[])]);
+ S.musicas=m;S.cultos=c;S.perfis=p;S.ensaios=e;S.avisos=a;S.indis=i;S.integ=ig;
+ S.uso={};
+ c.forEach(cu=>cu.culto_musicas.forEach(x=>{const u=S.uso[x.musica_id]||(S.uso[x.musica_id]={n:0,last:''});u.n++;if(cu.data>u.last&&cu.data<=hoje())u.last=cu.data}));
+}
+const uso=id=>S.uso[id]||{n:0,last:''};
+function allCats(){const c={};S.musicas.forEach(m=>{if(m.tema_chave)c[m.tema_chave]=(c[m.tema_chave]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+const MAP=()=>Object.fromEntries(S.musicas.map(m=>[m.id,m]));
+
+/* ---------- casca e navegação ---------- */
+const MENU=[['inicio','Início','home'],['musicas','Músicas','music'],['temas','Temas bíblicos','book'],['escalas','Escalas','cal'],['ensaios','Ensaios','mic'],['avisos','Mural de avisos','bell'],['equipe','Equipe','users'],['perfil','Meu perfil','user']];
+function shell(){
+ const pend=S.perfis.filter(p=>!p.aprovado).length;
+ const dark=document.documentElement.dataset.theme==='dark';
+ $('#root').innerHTML=`<div id="shell"><aside id="side"><div class="brand"><div class="lg">✝</div><div><b>Louvor Shekinah</b><span>Equipe de louvor</span></div></div>
+ <div class="srch" onclick="openCmd()">🔎 Buscar em tudo… <span class="kbd">Ctrl K</span></div>
+ <div class="nav">${MENU.map(([k,l,i],n)=>`${n===0?'<div class="navt">Geral</div>':n===1?'<div class="navt">Repertório</div>':n===3?'<div class="navt">Equipe & agenda</div>':''}<a class="${view===k?'on':''}" onclick="nav('${k}')">${ic(i)}${l}${k==='equipe'&&pend&&isEd()?`<span class="bd">${pend}</span>`:''}</a>`).join('')}</div>
+ <div class="me"><div style="display:flex;gap:10px;align-items:center"><span class="av">${ini(S.me.nome)}</span><div><b>${esc(S.me.nome)}</b><span class="sm">${ROLE[S.me.role]}</span></div></div><div class="acts"><button onclick="toggleTheme()">${dark?'☀ Claro':'🌙 Escuro'}</button><button onclick="sair()">Sair</button></div></div></aside>
+ <main id="main"></main></div>`;
+ route();
+}
+function nav(v,a=null){view=v;arg=a;location.hash=v;$('#side').classList.remove('open');shell()}
+function route(){
+ const f={inicio:vInicio,musicas:vMusicas,temas:vTemas,escalas:vEscalas,ensaios:vEnsaios,avisos:vAvisos,equipe:vEquipe,perfil:vPerfil}[view]||vInicio;
+ $('#main').innerHTML=`<div class="top"><button class="mbtn" onclick="$('#side').classList.toggle('open')">☰</button><div id="ttl"></div><div class="sp"></div><div id="acts"></div></div><div id="body"></div>`;
+ f();window.scrollTo(0,0);
+}
+function head(t,sub='',acts=''){$('#ttl').innerHTML=`<h1>${t}</h1>${sub?`<div class="mut">${sub}</div>`:''}`;$('#acts').innerHTML=acts}
+
+/* ---------- modal ---------- */
+function openModal(html){$('#modal').classList.remove('cmd');$('#modal').innerHTML=html;$('#ov').classList.add('on')}
+function closeModal(){$('#ov').classList.remove('on');$('#modal').classList.remove('cmd')}
+const mhead=(t)=>`<div class="hd"><h2>${t}</h2><button class="x" onclick="closeModal()">×</button></div>`;
+async function run(p,okMsg){const {error}=await p;if(error){toast('Erro: '+error.message);return false}if(okMsg)toast(okMsg);return true}
+
+/* ---------- INÍCIO ---------- */
+function proxCulto(){return S.cultos.find(c=>c.data>=hoje())}
+function vInicio(){
+ head(`Olá, ${esc(S.me.nome.split(' ')[0])}`,'Resumo da equipe de louvor · '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+ const pc=proxCulto(),M=MAP();
+ const souEu=e=>e.profile_id===S.me.id||norm(e.nome)===norm(S.me.nome);
+ const minhas=S.cultos.filter(c=>c.data>=hoje()&&c.culto_equipe.some(souEu)).slice(0,4);
+ const dias=pc?Math.round((D(pc.data)-new Date())/86400000):0;
+ const hero=pc?`<div class="hero fade"><div class="eb">Próximo culto · ${dias<=0?'hoje':dias===1?'amanhã':'em '+dias+' dias'}</div>
+  <h2>${esc(pc.titulo||'Culto de '+pc.periodo)}</h2><div class="sub">${fmtD(pc.data)} · ${pc.periodo}${pc.tema?' · '+esc(pc.tema):''}</div>
+  <div class="pl">${pc.culto_equipe.slice(0,9).map(e=>`<span><b>${esc(e.funcao)}</b>${esc(e.nome)}</span>`).join('')||'<span>Equipe ainda não definida</span>'}</div>
+  <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="nav('escalas',${pc.id})">Ver escala completa</button>${pc.culto_equipe.some(souEu)?'<span class="chip" style="background:rgba(243,213,138,.2);color:#f3d58a;margin:0;align-self:center">✓ Você está escalado</span>':''}</div></div>`
+  :`<div class="hero empty-h fade"><div class="eb">Agenda</div><h2>Nenhum culto agendado</h2><div class="sub">Crie a próxima escala para começar.</div>${isEd()?'<div style="margin-top:16px"><button class="btn" onclick="nav(\'escalas\');formCulto()">+ Novo culto</button></div>':''}</div>`;
+ const ST=(ico,n,l,g='')=>`<div class="card stat ${g} fade"><div class="ico">${ic(ico)}</div><div><div class="n">${n}</div><div class="l">${l}</div></div></div>`;
+ const semTema=S.musicas.filter(m=>!m.tematica.length).length;
+ const pe=S.ensaios.find(e=>e.data>=hoje());
+ $('#body').innerHTML=`
+ ${hero}
+ <div class="grid g4" style="margin-bottom:20px">
+  ${ST('music',S.musicas.length,'músicas no repertório')}${ST('cal',S.cultos.filter(c=>c.data>=hoje()).length,'cultos escalados','g')}${ST('users',S.integ.length,'integrantes da equipe')}${ST('book',semTema,'sem tema bíblico','g')}</div>
+ <div class="grid g2" style="margin-bottom:18px">
+  <div class="card"><div class="top" style="margin-bottom:8px"><h2>Repertório do próximo culto</h2><div class="sp"></div>${pc?`<button class="btn s sec" onclick="nav('escalas',${pc.id})">Abrir</button>`:''}</div>
+  ${pc?`<div style="display:flex;gap:14px;align-items:center"><div class="date"><b>${dayN(pc.data)}</b><span>${monS(pc.data)}</span></div><div><h3>${esc(pc.titulo||'Culto de '+pc.periodo)}</h3><div class="mut">${fmtD(pc.data)} · ${pc.periodo}${pc.tema?' · '+esc(pc.tema):''}</div></div></div>
+   <div style="margin-top:12px">${pc.culto_musicas.sort((a,b)=>a.ordem-b.ordem).map((x,i)=>`<div class="li" style="cursor:default"><span class="num">${i+1}</span><span class="tm">${esc(M[x.musica_id]?.titulo||'?')}</span><span class="mut sm" style="margin-left:auto">${esc(x.tom||M[x.musica_id]?.tom_original||'')}</span></div>`).join('')||'<div class="mut">Repertório ainda não definido.</div>'}</div>`
+  :'<div class="empty">Nenhum culto agendado.</div>'}</div>
+  <div>
+   <div class="card"><h2 style="margin-bottom:10px">Minhas próximas escalas</h2>${minhas.map(c=>`<div class="li" onclick="nav('escalas',${c.id})"><div class="date"><b>${dayN(c.data)}</b><span>${monS(c.data)}</span></div><div><b>${esc(c.titulo||'Culto de '+c.periodo)}</b><div class="mut sm">${c.culto_equipe.filter(souEu).map(e=>e.funcao).join(', ')}</div></div></div>`).join('')||'<div class="mut">Você não está escalado nos próximos cultos.</div>'}</div>
+   <div class="card"><h2 style="margin-bottom:10px">Próximo ensaio</h2>${pe?`<b>${fmtD(pe.data)}</b> ${esc(pe.hora||'')}<div class="mut">${esc(pe.local||'')}</div><div style="margin-top:6px">${esc(pe.pauta||'')}</div>`:'<div class="mut">Nenhum ensaio marcado.</div>'}</div>
+  </div></div>
+ ${painelAnalise()}
+ <div class="card"><h2 style="margin-bottom:10px">Avisos</h2>${S.avisos.slice(0,4).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #f0edf5"><b>${a.fixado?'📌 ':''}${esc(a.titulo)}</b><div class="mut">${esc(a.texto||'')}</div></div>`).join('')||'<div class="mut">Sem avisos.</div>'}</div>`;
+}
+
+function painelAnalise(){
+ const M=S.musicas;
+ const top=[...M].filter(m=>uso(m.id).n).sort((a,b)=>uso(b.id).n-uso(a.id).n).slice(0,8);
+ const maxN=top.length?uso(top[0].id).n:1;
+ const cats=allCats();const maxC=cats.length?cats[0][1]:1;
+ const dias=d=>Math.floor((new Date()-D(d))/86400000);
+ const parados=M.filter(m=>uso(m.id).last).sort((a,b)=>uso(a.id).last.localeCompare(uso(b.id).last)).slice(0,6);
+ const nunca=M.filter(m=>!uso(m.id).n&&m.tema_chave).length;
+ return `<div class="grid g2">
+  <div class="card"><h2 style="margin-bottom:12px">🏆 Mais tocadas</h2>${top.map((m,i)=>`<div style="margin-bottom:9px;cursor:pointer" onclick="detMusica(${m.id})"><div style="display:flex;justify-content:space-between"><span class="tm">${i+1}. ${esc(m.titulo)}</span><span class="mut sm">${uso(m.id).n}×</span></div><div class="bar"><i style="width:${uso(m.id).n/maxN*100}%"></i></div></div>`).join('')||'<div class="mut">Sem histórico ainda.</div>'}</div>
+  <div class="card"><h2 style="margin-bottom:12px">📊 Repertório por categoria</h2>${cats.slice(0,9).map(([n,c])=>`<div style="margin-bottom:8px;cursor:pointer" onclick="F.cat='${esc(n).replace(/'/g,"\\'")}';F.tema='';nav('musicas')"><div style="display:flex;justify-content:space-between"><span>${esc(n)}</span><span class="mut sm">${c}</span></div><div class="bar gold"><i style="width:${c/maxC*100}%"></i></div></div>`).join('')}</div>
+  <div class="card"><h2 style="margin-bottom:4px">⏳ Há mais tempo sem tocar</h2><div class="mut sm" style="margin-bottom:8px">Boas opções para renovar o repertório</div>${parados.map(m=>`<div class="li" onclick="detMusica(${m.id})"><div style="flex:1"><b>${esc(m.titulo)}</b></div><span class="chip gold st">há ${dias(uso(m.id).last)} dias</span></div>`).join('')||'<div class="mut">—</div>'}</div>
+  <div class="card"><h2 style="margin-bottom:4px">💡 Oportunidades</h2><div class="mut sm" style="margin-bottom:8px">Do repertório, mas nunca registradas em culto</div><div class="n" style="font-size:30px;font-weight:700;color:var(--pri)">${nunca}</div><div class="mut">músicas com tema definido e ainda sem uso no histórico</div><button class="btn s sec" style="margin-top:10px" onclick="F.ord='nunca';F.cat='';F.tema='';nav('musicas')">Ver essas músicas</button></div>
+ </div>`;
+}
+
+/* ---------- MÚSICAS ---------- */
+let F={q:'',cat:'',tema:'',and:'',tom:'',sem:false,n:60,ord:'az'};
+let deb;const debounce=fn=>{clearTimeout(deb);deb=setTimeout(fn,120)};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){const q=$('#fq');if(q){e.preventDefault();q.focus()}}if(e.key==='Escape')closeModal()});
+function filtrar(){
+ const q=norm(F.q).split(/\s+/).filter(Boolean);
+ return S.musicas.filter(m=>{
+  if(F.cat&&m.tema_chave!==F.cat)return false;
+  if(F.tema&&!m.tematica.includes(F.tema))return false;
+  if(F.and&&m.andamento!==F.and)return false;
+  if(F.tom&&m.tom_original!==F.tom)return false;
+  if(F.sem&&m.tematica.length)return false;
+  if(F.ord==='nunca'&&(uso(m.id).n||!m.tema_chave))return false;
+  if(!q.length)return true;
+  const h=norm([m.titulo,m.titulo_pt,m.autor,m.versao,m.tema_chave,m.tematica.join(' '),m.versiculos.join(' '),m.letra].join(' '));
+  return q.every(w=>h.includes(w));
+ });
+}
+function allTemas(){const c={};S.musicas.forEach(m=>m.tematica.forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+function vMusicas(){
+ head('Músicas',`${S.musicas.length} no repertório`,canAdd()?'<button class="btn" onclick="formMusica()">+ Nova música</button>':'');
+ const tons=[...new Set(S.musicas.map(m=>m.tom_original).filter(Boolean))].sort();
+ $('#body').innerHTML=`<div class="card"><div class="row">
+  <div style="flex:3"><input id="fq" placeholder="Buscar por título, artista, tema, versículo ou letra…   ( / )" value="${esc(F.q)}" oninput="F.q=this.value;F.n=60;debounce(listaM)"></div>
+  <select style="flex:1" onchange="F.ord=this.value;listaM()"><option value="az">A → Z</option><option value="mais" ${F.ord==='mais'?'selected':''}>Mais tocadas</option><option value="antigas" ${F.ord==='antigas'?'selected':''}>Há mais tempo sem tocar</option><option value="novas" ${F.ord==='novas'?'selected':''}>Adicionadas recentemente</option><option value="nunca" ${F.ord==='nunca'?'selected':''}>Nunca tocadas</option></select>
+  <select onchange="F.cat=this.value;F.n=60;listaM()"><option value="">Todas as categorias</option>${allCats().map(([t,n])=>`<option ${F.cat===t?'selected':''} value="${esc(t)}">${esc(t)} (${n})</option>`).join('')}</select>
+  <select onchange="F.tema=this.value;F.n=60;listaM()"><option value="">Todos os temas</option>${allTemas().map(([t,n])=>`<option ${F.tema===t?'selected':''} value="${esc(t)}">${esc(t)} (${n})</option>`).join('')}</select>
+  <select onchange="F.and=this.value;listaM()"><option value="">Andamento</option>${ANDAMENTOS.map(a=>`<option ${F.and===a?'selected':''}>${a}</option>`).join('')}</select>
+  <select onchange="F.tom=this.value;listaM()"><option value="">Tom</option>${tons.map(t=>`<option ${F.tom===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-bottom:0"><input type="checkbox" style="width:auto" ${F.sem?'checked':''} onchange="F.sem=this.checked;listaM()"> Mostrar só músicas sem tema bíblico</label></div>
+  <div class="card" style="padding:6px 10px"><div id="lm"></div></div>`;
+ listaM();
+}
+function listaM(){
+ const l=filtrar();
+ if(F.ord==='mais')l.sort((a,b)=>uso(b.id).n-uso(a.id).n);
+ else if(F.ord==='antigas')l.sort((a,b)=>(uso(a.id).last||'0').localeCompare(uso(b.id).last||'0'));
+ else if(F.ord==='novas')l.sort((a,b)=>b.id-a.id);
+ $('#lm').innerHTML=l.length?`<table><thead><tr><th>Música</th><th class="hm">Tom</th><th class="hm">BPM</th><th>Temas</th><th class="hm"></th></tr></thead><tbody>${l.slice(0,F.n).map(m=>`<tr class="cl" onclick="detMusica(${m.id})"><td><div class="tm">${esc(m.titulo)}</div><div class="mut sm">${esc(m.autor||m.versao||'')}</div></td>
+  <td class="hm">${esc(m.tom_original||'—')}</td><td class="hm">${esc(m.bpm||'—')}</td><td>${m.tema_chave?`<span class="chip gold st">${esc(m.tema_chave)}</span>`:''}${m.tematica.slice(0,2).map(t=>`<span class="chip st">${esc(t)}</span>`).join('')||(m.tema_chave?'':'<span class="mut sm">sem tema</span>')}</td>
+  <td class="hm" style="white-space:nowrap">${uso(m.id).n?`<span class="mut sm">${uso(m.id).n}× tocada</span> `:''}${m.spotify?'🟢':''} ${m.youtube?'🔴':''}</td></tr>`).join('')}</tbody></table>
+  <div style="padding:12px;text-align:center" class="mut">${Math.min(F.n,l.length)} de ${l.length} ${l.length>F.n?`· <a href="#" onclick="F.n+=100;listaM();return false">mostrar mais</a>`:''}</div>`:'<div class="empty">Nenhuma música encontrada.</div>';
+}
+function detMusica(id){
+ const m=S.musicas.find(x=>x.id===id);
+ const info=[['Tom original',m.tom_original],['Tom masc.',m.tom_masc],['Tom fem.',m.tom_fem],['BPM',m.bpm],['Compasso',m.compasso],['Andamento',m.andamento],['Duração',dur(m.duracao_seg)],['Gênero',m.genero],['Vezes tocada',uso(m.id).n||''],['Última vez',uso(m.id).last?D(uso(m.id).last).toLocaleDateString('pt-BR'):'']].filter(x=>x[1]);
+ openModal(`${mhead(esc(m.titulo))}<div class="mut">${esc(m.autor||'')}${m.versao&&m.versao!==m.autor?' · versão '+esc(m.versao):''}${m.titulo_pt?'<br>'+esc(m.titulo_pt):''}</div>
+ ${m.tema_chave?`<div style="margin-top:10px"><span class="chip gold st">${esc(m.tema_chave)}</span></div>`:''}
+ <div style="margin:12px 0">${m.tematica.map(t=>`<span class="chip" onclick="F.tema='${esc(t).replace(/'/g,"\\'")}';closeModal();nav('musicas')">${esc(t)}</span>`).join('')||'<span class="mut">Sem tema bíblico definido.</span>'}</div>
+ ${m.versiculos.length?`<div class="verse">📖 ${m.versiculos.map(esc).join(' · ')}</div>`:''}
+ <div class="grid g4" style="margin:10px 0">${info.map(([k,v])=>`<div><div class="mut sm">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
+ <div style="margin:8px 0">${m.spotify?`<a class="btn s sec" target="_blank" href="${esc(m.spotify)}">Ouvir no Spotify</a> `:''}${m.youtube?`<a class="btn s sec" target="_blank" href="${esc(m.youtube)}">Ver no YouTube</a> `:''}${m.cifra_url?`<a class="btn s sec" target="_blank" href="${esc(m.cifra_url)}">Cifra</a>`:''}</div>
+ ${m.letra?`<h3 style="margin-top:14px">Letra</h3><pre>${esc(m.letra)}</pre>`:''}
+ ${m.observacoes?`<p class="mut">${esc(m.observacoes)}</p>`:''}
+ ${isEd()?`<div style="margin-top:16px;display:flex;gap:8px"><button class="btn" onclick="formMusica(${m.id})">Editar</button><button class="btn dng" onclick="delMusica(${m.id})">Excluir</button></div>`:''}`);
+}
+let TP=[];
+function tagPicker(sel){TP=[...sel];renderTP()}
+function renderTP(){
+ const base=allTemas().map(x=>x[0]);const todos=[...new Set([...base,...TP])];
+ $('#tp').innerHTML=todos.map(t=>`<span class="chip ${TP.includes(t)?'on':''}" onclick="toggleTP(this.dataset.t)" data-t="${esc(t)}">${esc(t)}</span>`).join('');
+}
+function toggleTP(t){TP=TP.includes(t)?TP.filter(x=>x!==t):[...TP,t];renderTP()}
+function addTP(){const i=$('#tpn');const v=i.value.trim();if(v){const t=v[0].toUpperCase()+v.slice(1);if(!TP.includes(t))TP.push(t);i.value='';renderTP()}}
+function formMusica(id){
+ const m=id?S.musicas.find(x=>x.id===id):{tematica:[],versiculos:[]};
+ const f=(n,l,v='')=>`<div><label>${l}</label><input name="${n}" value="${esc(v)}"></div>`;
+ openModal(`${mhead(id?'Editar música':'Nova música')}<form id="fm" onsubmit="return saveMusica(event,${id||0})">
+  <div class="row">${f('titulo','Título *',m.titulo)}${f('autor','Autor / artista',m.autor)}</div>
+  <div class="row">${f('tom_original','Tom original',m.tom_original)}${f('tom_masc','Tom masculino',m.tom_masc)}${f('tom_fem','Tom feminino',m.tom_fem)}${f('bpm','BPM',m.bpm)}</div>
+  <div class="row"><div><label>Andamento</label><select name="andamento"><option value="">—</option>${ANDAMENTOS.map(a=>`<option ${m.andamento===a?'selected':''}>${a}</option>`).join('')}</select></div>${f('compasso','Compasso',m.compasso)}${f('genero','Gênero (M/F)',m.genero)}</div>
+  <label>Tema-chave (categoria)</label><input name="tema_chave" list="dcat" value="${esc(m.tema_chave)}"><datalist id="dcat">${allCats().map(([t])=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <label>Temas abordados</label><div id="tp"></div><div class="row" style="margin-top:4px"><input id="tpn" placeholder="Novo tema…" onkeydown="if(event.key==='Enter'){event.preventDefault();addTP()}"><button type="button" class="btn sec" style="flex:0" onclick="addTP()">Adicionar</button></div>
+  ${f('versiculos','Versículos base (separe por ;)',m.versiculos.join('; '))}
+  <div class="row">${f('spotify','Link Spotify',m.spotify)}${f('youtube','Link YouTube',m.youtube)}${f('cifra_url','Link da cifra',m.cifra_url)}</div>
+  <label>Letra</label><textarea name="letra">${esc(m.letra)}</textarea>
+  <label>Observações</label><textarea name="observacoes" style="min-height:50px">${esc(m.observacoes)}</textarea>
+  <div style="margin-top:16px"><button class="btn">Salvar</button> <button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button></div></form>`);
+ tagPicker(m.tematica);
+}
+async function saveMusica(e,id){
+ e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+ const dup=S.musicas.find(x=>x.id!==id&&norm(x.titulo)===norm(f.titulo));
+ if(dup){toast('Já existe uma música com esse título no repertório.');return false}
+ const o={...f,tematica:TP,versiculos:f.versiculos.split(';').map(s=>s.trim()).filter(Boolean)};
+ for(const k in o)if(o[k]==='')o[k]=null;
+ const r=id?sb.from('musicas').update(o).eq('id',id):sb.from('musicas').insert(o);
+ if(await run(r,'Música salva')){await loadAll();closeModal();route()}
+ return false;
+}
+async function delMusica(id){if(!confirm('Excluir esta música? Ela sai também das escalas.'))return;if(await run(sb.from('musicas').delete().eq('id',id),'Excluída')){await loadAll();closeModal();route()}}
+
+/* ---------- TEMAS ---------- */
+let CL=null;
+function vTemas(){
+ head('Temas bíblicos','Explore o repertório pelo tema do culto');
+ const t=allTemas();const sem=S.musicas.filter(m=>!m.tematica.length).length;
+ $('#body').innerHTML=`<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1"><h2>Modo classificação</h2><div class="mut">${sem} músicas ainda sem tema. Marque os temas uma a uma e avance rápido.</div></div>${isEd()?`<button class="btn" onclick="classif()">Começar a classificar</button>`:'<span class="mut sm">Somente líderes classificam</span>'}</div>
+ <h2 style="margin:6px 0 10px">Categorias (tema-chave)</h2>
+ <div class="grid g4" style="margin-bottom:22px">${allCats().map(([n,c])=>`<div class="card" style="margin:0;cursor:pointer;border-left:4px solid var(--acc)" onclick="F.cat='${esc(n).replace(/'/g,"\\'")}';F.tema='';nav('musicas')"><div class="tm" style="font-size:15px">${esc(n)}</div><div class="mut sm">${c} músicas</div></div>`).join('')}</div>
+ <h2 style="margin:6px 0 10px">Todos os temas abordados</h2>
+ <div class="grid g4">${t.map(([n,c])=>`<div class="card" style="margin:0;cursor:pointer" onclick="F.cat='';F.tema='${esc(n).replace(/'/g,"\\'")}';nav('musicas')"><div class="n tm" style="font-size:16px">${esc(n)}</div><div class="mut sm">${c} música${c>1?'s':''}</div>${ESPECIAIS[n]?`<div class="sm" style="margin-top:6px;color:#8a5f0c">📖 ${ESPECIAIS[n].join(' · ')}</div>`:''}</div>`).join('')}</div>`;
+}
+function classif(){
+ const m=S.musicas.find(x=>!x.tematica.length&&x.id!==CL?.skip);
+ if(!m){closeModal();toast('Todas as músicas têm tema! 🎉');return}
+ CL={id:m.id};
+ openModal(`${mhead('Classificar música')}<div style="margin-bottom:6px"><h2 style="font-size:20px">${esc(m.titulo)}</h2><div class="mut">${esc(m.autor||'')}</div></div>
+ ${m.letra?`<pre style="max-height:140px">${esc(m.letra)}</pre>`:''}
+ <label>Temas bíblicos</label><div id="tp"></div><div class="row"><input id="tpn" placeholder="Novo tema…" onkeydown="if(event.key==='Enter'){event.preventDefault();addTP()}"><button class="btn sec" style="flex:0" onclick="addTP()">Adicionar</button></div>
+ <label>Versículo base (opcional)</label><input id="cv" placeholder="Salmos 23:1">
+ <div style="margin-top:16px;display:flex;gap:8px"><button class="btn" onclick="saveClassif(${m.id})">Salvar e próxima →</button><button class="btn ghost" onclick="CL.skip=${m.id};classif()">Pular</button></div>`);
+ tagPicker([]);
+}
+async function saveClassif(id){
+ if(!TP.length)return toast('Marque ao menos um tema');
+ const v=$('#cv').value.trim();const m=S.musicas.find(x=>x.id===id);
+ const o={tematica:TP,versiculos:v?[...m.versiculos,v]:m.versiculos};
+ if(await run(sb.from('musicas').update(o).eq('id',id))){Object.assign(m,o);classif()}
+}
+
+/* ---------- ESCALAS ---------- */
+function vEscalas(){
+ if(arg){const c=S.cultos.find(x=>x.id===arg);if(c)return detCulto(c)}
+ head('Escalas','Cultos, equipe e repertório',isEd()?'<button class="btn" onclick="formCulto()">+ Novo culto</button>':'');
+ const prox=S.cultos.filter(c=>c.data>=hoje()),pas=S.cultos.filter(c=>c.data<hoje()).reverse();
+ const li=c=>`<div class="li" onclick="nav('escalas',${c.id})"><div class="date"><b>${dayN(c.data)}</b><span>${monS(c.data)}</span></div><div style="flex:1"><b>${esc(c.titulo||'Culto de '+c.periodo)}</b><div class="mut sm">${fmtD(c.data)} · ${c.periodo}${c.tema?' · '+esc(c.tema):''}</div></div>
+  <div class="mut sm hm">${c.culto_musicas.length} músicas · ${c.culto_equipe.length} pessoas</div>${c.culto_equipe.some(e=>e.profile_id===S.me.id)?'<span class="chip gr st">Você está escalado</span>':''}</div>`;
+ const seg=`<div class="seg" style="margin-bottom:16px"><button class="${CAL.mode==='lista'?'on':''}" onclick="CAL.mode='lista';vEscalas()">Lista</button><button class="${CAL.mode==='mes'?'on':''}" onclick="CAL.mode='mes';vEscalas()">Calendário</button></div>`;
+ if(CAL.mode==='mes'){$('#body').innerHTML=seg+calendario();return}
+ $('#body').innerHTML=seg+`<div class="card"><h2 style="margin-bottom:6px">Próximos cultos</h2>${prox.map(li).join('')||'<div class="empty">Nenhum culto agendado.</div>'}</div>
+ ${pas.length?`<div class="card"><h2 style="margin-bottom:6px">Anteriores</h2>${pas.slice(0,15).map(li).join('')}</div>`:''}`;
+}
+let CAL={mode:'lista',y:new Date().getFullYear(),m:new Date().getMonth()};
+function calMove(d){CAL.m+=d;if(CAL.m<0){CAL.m=11;CAL.y--}if(CAL.m>11){CAL.m=0;CAL.y++}vEscalas()}
+function calendario(){
+ const first=new Date(CAL.y,CAL.m,1),start=new Date(CAL.y,CAL.m,1-first.getDay());
+ const nome0=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),nome=nome0.charAt(0).toUpperCase()+nome0.slice(1);
+ let cells='';
+ for(let i=0;i<42;i++){
+  const d=new Date(start);d.setDate(start.getDate()+i);
+  const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const evs=S.cultos.filter(c=>c.data===iso),ens=S.ensaios.filter(e=>e.data===iso);
+  cells+=`<div class="dd ${d.getMonth()!==CAL.m?'out':''} ${iso===hoje()?'today':''}"><span class="dn">${d.getDate()}</span>
+  ${evs.map(c=>`<span class="ev ${c.culto_equipe.some(e=>e.profile_id===S.me.id||norm(e.nome)===norm(S.me.nome))?'me':''}" onclick="nav('escalas',${c.id})">${esc(c.titulo||'Culto')}</span>`).join('')}
+  ${ens.map(e=>`<span class="ev" style="background:var(--ok)">Ensaio ${esc(e.hora||'')}</span>`).join('')}</div>`;
+  if(i>=34&&d.getDay()===6&&d.getMonth()!==CAL.m)break;
+ }
+ return `<div class="card"><div class="calh"><button class="btn s ghost" onclick="calMove(-1)">‹</button><h2>${nome}</h2><button class="btn s ghost" onclick="calMove(1)">›</button></div>
+ <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>`<div class="dw">${x}</div>`).join('')}${cells}</div>
+ <div class="mut sm" style="margin-top:12px"><span class="chip st" style="background:linear-gradient(135deg,var(--acc),#e3bd63);color:#2a1d05">Você está escalado</span><span class="chip st">Culto</span><span class="chip gr st">Ensaio</span></div></div>`;
+}
+
+/* ---------- PALETA DE BUSCA (Ctrl+K) ---------- */
+let CMD={sel:0,items:[]};
+function openCmd(){
+ openModal(`<div class="cmd-w"><input id="cq" placeholder="Buscar músicas, cultos, pessoas, temas…" autocomplete="off" oninput="cmdRender()" onkeydown="cmdKey(event)"><div class="res" id="cres"></div><div class="ft"><span><span class="kbd">↑↓</span> navegar</span><span><span class="kbd">Enter</span> abrir</span><span><span class="kbd">Esc</span> fechar</span></div></div>`);
+ $('#modal').classList.add('cmd');cmdRender();setTimeout(()=>$('#cq').focus(),30);
+}
+function cmdRender(){
+ const q=norm($('#cq').value).split(/\s+/).filter(Boolean);const it=[];
+ const ok=t=>!q.length||q.every(w=>norm(t).includes(w));
+ const nav_=[['inicio','Início'],['musicas','Músicas'],['temas','Temas bíblicos'],['escalas','Escalas'],['ensaios','Ensaios'],['avisos','Mural de avisos'],['equipe','Equipe'],['perfil','Meu perfil']].filter(x=>q.length&&ok(x[1]));
+ nav_.forEach(([k,l])=>it.push({g:'Ir para',t:l,s:'',f:()=>{closeModal();nav(k)}}));
+ S.musicas.filter(m=>q.length&&ok(m.titulo+' '+(m.autor||'')+' '+(m.tema_chave||'')+' '+m.tematica.join(' ')+' '+m.versiculos.join(' '))).slice(0,7).forEach(m=>it.push({g:'Músicas',t:m.titulo,s:[m.tom_original,m.tema_chave].filter(Boolean).join(' · '),f:()=>detMusica(m.id)}));
+ S.cultos.filter(c=>q.length&&ok((c.titulo||'')+' '+fmtD(c.data)+' '+(c.tema||''))).slice(-5).forEach(c=>it.push({g:'Cultos',t:(c.titulo||'Culto')+' · '+fmtD(c.data),s:'',f:()=>{closeModal();nav('escalas',c.id)}}));
+ S.integ.filter(i=>q.length&&ok(i.nome)).slice(0,4).forEach(i=>it.push({g:'Equipe',t:i.nome,s:i.voz||i.instrumentos.join(' · '),f:()=>{closeModal();nav('equipe')}}));
+ allCats().filter(([c])=>q.length&&ok(c)).slice(0,4).forEach(([c,n])=>it.push({g:'Categorias',t:c,s:n+' músicas',f:()=>{closeModal();F.cat=c;F.tema='';nav('musicas')}}));
+ CMD.items=it;CMD.sel=0;
+ let g='';$('#cres').innerHTML=it.length?it.map((x,i)=>`${x.g!==g?`<div class="grp">${g=x.g}</div>`:''}<div class="it ${i===0?'sel':''}" data-i="${i}" onclick="CMD.items[${i}].f()"><b>${esc(x.t)}</b><span class="mut sm" style="margin-left:auto">${esc(x.s)}</span></div>`).join(''):`<div class="empty">${q.length?'Nada encontrado':'Digite para buscar em todo o sistema'}</div>`;
+}
+function cmdKey(e){
+ const n=CMD.items.length;if(!n)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();CMD.sel=(CMD.sel+(e.key==='ArrowDown'?1:-1)+n)%n;document.querySelectorAll('#cres .it').forEach((el,i)=>{el.classList.toggle('sel',i===CMD.sel);if(i===CMD.sel)el.scrollIntoView({block:'nearest'})})}
+ if(e.key==='Enter'){e.preventDefault();CMD.items[CMD.sel].f()}
+}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&S.me){e.preventDefault();openCmd()}});
+function detCulto(c){
+ const M=MAP();
+ head(esc(c.titulo||'Culto de '+c.periodo),`${fmtD(c.data)} · ${c.periodo}`,`<button class="btn ghost" onclick="nav('escalas')">← Voltar</button> <button class="btn sec" onclick="copiarCulto(${c.id})">Copiar p/ WhatsApp</button> <button class="btn sec" onclick="print()">Imprimir</button>${isEd()?` <button class="btn" onclick="formCulto(${c.id})">Editar</button>`:''}`);
+ const ms=[...c.culto_musicas].sort((a,b)=>a.ordem-b.ordem);
+ const tempo=ms.reduce((s,x)=>s+(M[x.musica_id]?.duracao_seg||0),0);
+ $('#body').innerHTML=`${c.tema||c.texto_base?`<div class="verse"><b>${esc(c.tema||'')}</b> ${c.texto_base?'· 📖 '+esc(c.texto_base):''}</div>`:''}
+ <div class="grid g2"><div class="card"><h2 style="margin-bottom:8px">Repertório ${tempo?`<span class="mut sm">· ~${Math.round(tempo/60)} min</span>`:''}</h2>
+  ${ms.map((x,i)=>{const m=M[x.musica_id];return m?`<div class="li" onclick="detMusica(${m.id})"><span class="num">${i+1}</span><div style="flex:1"><div class="tm">${esc(m.titulo)}</div><div class="mut sm">${esc(m.autor||'')}</div>${x.observacao?`<div class="sm" style="color:#8a5f0c">${esc(x.observacao)}</div>`:''}</div><span class="chip gold">${esc(x.tom||m.tom_original||'—')}</span></div>`:''}).join('')||'<div class="empty">Sem músicas.</div>'}</div>
+  <div class="card"><h2 style="margin-bottom:8px">Equipe</h2>${c.culto_equipe.map(e=>`<div class="li" style="cursor:default"><span class="av">${ini(e.nome)}</span><div><b>${esc(e.nome)}</b></div><span class="chip st" style="margin-left:auto">${esc(e.funcao)}</span></div>`).join('')||'<div class="empty">Equipe não definida.</div>'}</div></div>
+  ${c.liturgia?`<div class="card"><h2 style="margin-bottom:8px">Liturgia</h2><pre>${esc(c.liturgia)}</pre></div>`:''}
+  ${c.observacoes?`<div class="card"><h2 style="margin-bottom:8px">Observações</h2>${esc(c.observacoes)}</div>`:''}`;
+}
+function copiarCulto(id){
+ const c=S.cultos.find(x=>x.id===id),M=MAP();
+ const ms=[...c.culto_musicas].sort((a,b)=>a.ordem-b.ordem).map((x,i)=>`${i+1}. ${M[x.musica_id]?.titulo} (${x.tom||M[x.musica_id]?.tom_original||'—'})`);
+ copy(`🎶 *${c.titulo||'Culto de '+c.periodo}*\n📅 ${fmtD(c.data)}${c.tema?'\n📖 '+c.tema+(c.texto_base?' – '+c.texto_base:''):''}\n\n*Equipe*\n${c.culto_equipe.map(e=>`• ${e.funcao}: ${e.nome}`).join('\n')||'—'}\n\n*Repertório*\n${ms.join('\n')||'—'}`);
+}
+let CF={equipe:[],musicas:[],id:0};
+function formCulto(id){
+ const c=id?S.cultos.find(x=>x.id===id):{data:hoje(),periodo:'noite'};
+ CF={id:id||0,equipe:(c.culto_equipe||[]).map(e=>({nome:e.nome,funcao:e.funcao})),musicas:[...(c.culto_musicas||[])].sort((a,b)=>a.ordem-b.ordem).map(x=>({musica_id:x.musica_id,tom:x.tom||'',observacao:x.observacao||''}))};
+ const f=(n,l,v='',t='text')=>`<div><label>${l}</label><input type="${t}" name="${n}" value="${esc(v)}"></div>`;
+ openModal(`${mhead(id?'Editar culto':'Novo culto')}<form id="fc" onsubmit="return saveCulto(event)">
+ <div class="row">${f('data','Data *',c.data,'date')}<div><label>Período</label><select name="periodo">${['manhã','tarde','noite','especial'].map(p=>`<option ${c.periodo===p?'selected':''}>${p}</option>`).join('')}</select></div>${f('titulo','Título',c.titulo)}</div>
+ <div class="row">${f('tema','Tema do culto',c.tema)}${f('texto_base','Texto base',c.texto_base)}</div>
+ <label>Equipe</label><div id="eqs"></div><button type="button" class="btn s sec" onclick="CF.equipe.push({nome:'',funcao:'Vocal'});rEq()">+ Adicionar pessoa</button>
+ <label>Repertório (na ordem)</label><div id="cms"></div>
+ <div class="row" style="margin-top:6px"><input id="msq" placeholder="Buscar música para adicionar…" oninput="sugMusica()"><select onchange="sugCat(this.value)"><option value="">💡 Sugerir por categoria…</option>${allCats().map(([t])=>`<option>${esc(t)}</option>`).join('')}</select></div><div id="sgm"></div>
+ <label>Liturgia</label><textarea name="liturgia">${esc(c.liturgia)}</textarea>
+ <label>Observações</label><textarea name="observacoes" style="min-height:50px">${esc(c.observacoes)}</textarea>
+ <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Salvar culto</button><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>${id?`<button type="button" class="btn dng" style="margin-left:auto" onclick="delCulto(${id})">Excluir</button>`:''}</div></form>
+ <datalist id="dl">${[...new Set([...S.integ.map(i=>i.nome),...S.perfis.filter(p=>p.aprovado).map(p=>p.nome)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
+ rEq();rMs();
+}
+function indisponivel(nome){
+ const d=document.querySelector('#fc [name=data]')?.value;const p=S.perfis.find(x=>norm(x.nome)===norm(nome));
+ return p&&d&&S.indis.some(i=>i.profile_id===p.id&&i.data===d);
+}
+function rEq(){
+ $('#eqs').innerHTML=CF.equipe.map((e,i)=>`<div class="row" style="margin-bottom:6px;align-items:center"><select style="flex:0 0 130px" onchange="CF.equipe[${i}].funcao=this.value">${FUNCOES.map(f=>`<option ${e.funcao===f?'selected':''}>${f}</option>`).join('')}</select>
+ <input list="dl" value="${esc(e.nome)}" placeholder="Nome" onchange="CF.equipe[${i}].nome=this.value;rEq()">${indisponivel(e.nome)?'<span class="chip rd st" style="flex:0;white-space:nowrap">indisponível</span>':''}<button type="button" class="btn s dng" style="flex:0" onclick="CF.equipe.splice(${i},1);rEq()">×</button></div>`).join('');
+}
+function rMs(){
+ const M=MAP();
+ $('#cms').innerHTML=CF.musicas.map((x,i)=>`<div class="li" style="cursor:default"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(M[x.musica_id]?.titulo||'?')}</b></div>
+ <input style="width:70px" placeholder="${esc(M[x.musica_id]?.tom_original||'tom')}" value="${esc(x.tom)}" onchange="CF.musicas[${i}].tom=this.value">
+ <button type="button" class="btn s sec" onclick="mvM(${i},-1)">↑</button><button type="button" class="btn s sec" onclick="mvM(${i},1)">↓</button><button type="button" class="btn s dng" onclick="CF.musicas.splice(${i},1);rMs()">×</button></div>`).join('')||'<div class="mut sm">Nenhuma música adicionada.</div>';
+}
+function mvM(i,d){const j=i+d;if(j<0||j>=CF.musicas.length)return;[CF.musicas[i],CF.musicas[j]]=[CF.musicas[j],CF.musicas[i]];rMs()}
+function sugMusica(){
+ const q=norm($('#msq').value).split(/\s+/).filter(Boolean);
+ if(!q.length){$('#sgm').innerHTML='';return}
+ const r=S.musicas.filter(m=>{const h=norm(m.titulo+' '+(m.autor||'')+' '+m.tematica.join(' '));return q.every(w=>h.includes(w))}).slice(0,8);
+ $('#sgm').innerHTML=r.map(m=>`<div class="li" onclick="addM(${m.id})"><div style="flex:1"><b>${esc(m.titulo)}</b> <span class="mut sm">${esc(m.autor||'')}</span><div>${m.tematica.slice(0,3).map(t=>`<span class="chip st">${esc(t)}</span>`).join('')}</div></div><span class="chip gold">${esc(m.tom_original||'—')}</span></div>`).join('');
+}
+function sugCat(cat){
+ if(!cat){$('#sgm').innerHTML='';return}
+ const r=S.musicas.filter(m=>m.tema_chave===cat&&!CF.musicas.some(x=>x.musica_id===m.id)).sort((a,b)=>(uso(a.id).last||'0').localeCompare(uso(b.id).last||'0')).slice(0,8);
+ $('#sgm').innerHTML=`<div class="mut sm" style="margin:6px 0">Sugestões de “${esc(cat)}” — priorizando as que não são tocadas há mais tempo:</div>`+r.map(m=>`<div class="li" onclick="addM(${m.id})"><div style="flex:1"><b>${esc(m.titulo)}</b> <span class="mut sm">${esc(m.autor||'')}</span></div><span class="chip st">${uso(m.id).last?'última: '+D(uso(m.id).last).toLocaleDateString('pt-BR'):'nunca tocada'}</span><span class="chip gold">${esc(m.tom_original||'—')}</span></div>`).join('');
+}
+function addM(id){CF.musicas.push({musica_id:id,tom:'',observacao:''});$('#msq').value='';$('#sgm').innerHTML='';rMs()}
+async function saveCulto(e){
+ e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+ for(const k in f)if(f[k]==='')f[k]=null;
+ let id=CF.id;
+ if(id){if(!await run(sb.from('cultos').update(f).eq('id',id)))return false;await sb.from('culto_equipe').delete().eq('culto_id',id);await sb.from('culto_musicas').delete().eq('culto_id',id)}
+ else{const {data,error}=await sb.from('cultos').insert(f).select().single();if(error){toast('Erro: '+error.message);return false}id=data.id}
+ const eq=CF.equipe.filter(x=>x.nome.trim()).map(x=>({culto_id:id,nome:x.nome.trim(),funcao:x.funcao,profile_id:S.perfis.find(p=>norm(p.nome)===norm(x.nome))?.id||null}));
+ const ms=CF.musicas.map((x,i)=>({culto_id:id,musica_id:x.musica_id,ordem:i,tom:x.tom||null,observacao:x.observacao||null}));
+ if(eq.length&&!await run(sb.from('culto_equipe').insert(eq)))return false;
+ if(ms.length&&!await run(sb.from('culto_musicas').insert(ms)))return false;
+ toast('Culto salvo');await loadAll();closeModal();arg=id;route();return false;
+}
+async function delCulto(id){if(!confirm('Excluir este culto?'))return;if(await run(sb.from('cultos').delete().eq('id',id),'Excluído')){await loadAll();closeModal();arg=null;route()}}
+
+/* ---------- ENSAIOS ---------- */
+function vEnsaios(){
+ head('Ensaios','Agenda de ensaios da equipe',isEd()?'<button class="btn" onclick="formEnsaio()">+ Novo ensaio</button>':'');
+ const l=S.ensaios.filter(e=>e.data>=hoje()),p=S.ensaios.filter(e=>e.data<hoje()).reverse().slice(0,10);
+ const li=e=>`<div class="li" ${isEd()?`onclick="formEnsaio(${e.id})"`:'style="cursor:default"'}><div class="date"><b>${dayN(e.data)}</b><span>${monS(e.data)}</span></div><div style="flex:1"><b>${fmtD(e.data)} ${esc(e.hora||'')}</b><div class="mut">${esc(e.local||'')}</div><div>${esc(e.pauta||'')}</div></div></div>`;
+ $('#body').innerHTML=`<div class="card"><h2>Próximos</h2>${l.map(li).join('')||'<div class="empty">Nenhum ensaio marcado.</div>'}</div>${p.length?`<div class="card"><h2>Anteriores</h2>${p.map(li).join('')}</div>`:''}`;
+}
+function formEnsaio(id){
+ const e=id?S.ensaios.find(x=>x.id===id):{data:hoje()};
+ openModal(`${mhead(id?'Editar ensaio':'Novo ensaio')}<form onsubmit="return saveEnsaio(event,${id||0})"><div class="row"><div><label>Data</label><input type="date" name="data" value="${e.data}" required></div><div><label>Hora</label><input name="hora" placeholder="19:30" value="${esc(e.hora)}"></div></div>
+ <label>Local</label><input name="local" value="${esc(e.local)}"><label>Pauta / músicas a ensaiar</label><textarea name="pauta">${esc(e.pauta)}</textarea>
+ <div style="margin-top:16px;display:flex;gap:8px"><button class="btn">Salvar</button><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>${id?`<button type="button" class="btn dng" style="margin-left:auto" onclick="delGen('ensaios',${id})">Excluir</button>`:''}</div></form>`);
+}
+async function saveEnsaio(e,id){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const r=id?sb.from('ensaios').update(o).eq('id',id):sb.from('ensaios').insert(o);if(await run(r,'Salvo')){await loadAll();closeModal();route()}return false}
+async function delGen(t,id){if(!confirm('Excluir?'))return;if(await run(sb.from(t).delete().eq('id',id),'Excluído')){await loadAll();closeModal();route()}}
+
+/* ---------- AVISOS ---------- */
+function vAvisos(){
+ head('Mural de avisos','Comunicados para a equipe',isEd()?'<button class="btn" onclick="formAviso()">+ Novo aviso</button>':'');
+ const l=[...S.avisos].sort((a,b)=>b.fixado-a.fixado);
+ $('#body').innerHTML=l.map(a=>`<div class="card"><div style="display:flex;gap:10px;align-items:center"><h3 style="flex:1">${a.fixado?'📌 ':''}${esc(a.titulo)}</h3><span class="mut sm">${new Date(a.created_at).toLocaleDateString('pt-BR')}</span>${isEd()?`<button class="btn s ghost" onclick="formAviso(${a.id})">Editar</button>`:''}</div><div style="margin-top:8px;white-space:pre-wrap">${esc(a.texto||'')}</div></div>`).join('')||'<div class="card empty">Nenhum aviso.</div>';
+}
+function formAviso(id){
+ const a=id?S.avisos.find(x=>x.id===id):{};
+ openModal(`${mhead(id?'Editar aviso':'Novo aviso')}<form onsubmit="return saveAviso(event,${id||0})"><label>Título</label><input name="titulo" required value="${esc(a.titulo)}"><label>Texto</label><textarea name="texto">${esc(a.texto)}</textarea>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="fixado" style="width:auto" ${a.fixado?'checked':''}> Fixar no topo</label>
+ <div style="margin-top:16px;display:flex;gap:8px"><button class="btn">Publicar</button><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>${id?`<button type="button" class="btn dng" style="margin-left:auto" onclick="delGen('avisos',${id})">Excluir</button>`:''}</div></form>`);
+}
+async function saveAviso(e,id){e.preventDefault();const f=new FormData(e.target);const o={titulo:f.get('titulo'),texto:f.get('texto'),fixado:f.has('fixado')};if(!id)o.autor_id=S.me.id;
+ const r=id?sb.from('avisos').update(o).eq('id',id):sb.from('avisos').insert(o);if(await run(r,'Publicado')){await loadAll();closeModal();route()}return false}
+
+/* ---------- EQUIPE ---------- */
+function vEquipe(){
+ head('Equipe',`${S.perfis.filter(p=>p.aprovado).length} membros ativos`);
+ const pend=S.perfis.filter(p=>!p.aprovado);
+ const row=p=>`<tr><td><div style="display:flex;gap:10px;align-items:center"><span class="av">${ini(p.nome)}</span><div><b>${esc(p.nome)}</b><div class="mut sm">${esc(p.email||'')}${p.telefone?' · '+esc(p.telefone):''}</div></div></div></td>
+  <td>${(p.funcoes||[]).map(f=>`<span class="chip st">${esc(f)}</span>`).join('')}</td>
+  <td>${isAdm()&&p.id!==S.me.id?`<select style="width:200px" onchange="setRole('${p.id}',this.value)">${Object.entries(ROLE).map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select>`:`<span class="chip gold st">${ROLE[p.role]}</span>`}</td>
+  ${isAdm()?`<td>${p.id!==S.me.id?`<button class="btn s dng" onclick="rmPerfil('${p.id}')">Remover</button>`:''}</td>`:''}</tr>`;
+ $('#body').innerHTML=`${isAdm()&&pend.length?`<div class="card" style="border-color:var(--acc)"><h2 style="margin-bottom:8px">Aguardando aprovação (${pend.length})</h2>${pend.map(p=>`<div class="li" style="cursor:default"><span class="av">${ini(p.nome)}</span><div style="flex:1"><b>${esc(p.nome)}</b><div class="mut sm">${esc(p.email||'')}</div></div><button class="btn s" onclick="aprovar('${p.id}')">Aprovar</button> <button class="btn s dng" onclick="rmPerfil('${p.id}')">Recusar</button></div>`).join('')}</div>`:''}
+ <div class="card"><h2 style="margin-bottom:10px">Integrantes da equipe de louvor (${S.integ.length})</h2><div class="grid g2" style="gap:0 30px">
+  <div><h3 class="mut sm" style="margin:6px 0">VOCAL</h3>${S.integ.filter(i=>i.tipo==='vocal').map(i=>`<div class="li" style="cursor:default"><span class="av">${ini(i.nome)}</span><b>${esc(i.nome)}</b><span class="chip st gold" style="margin-left:auto">${esc(i.voz||'')}</span></div>`).join('')}</div>
+  <div><h3 class="mut sm" style="margin:6px 0">INSTRUMENTAL</h3>${S.integ.filter(i=>i.tipo==='instrumental').map(i=>`<div class="li" style="cursor:default"><span class="av">${ini(i.nome)}</span><b>${esc(i.nome)}</b><span class="chip st gold" style="margin-left:auto">${esc(i.instrumentos.join(' · '))}</span></div>`).join('')}</div></div></div>
+ <div class="card" style="padding:6px 10px"><div style="padding:10px 10px 0"><h2>Usuários com acesso ao sistema</h2></div><table><thead><tr><th>Membro</th><th>Funções</th><th>Acesso</th>${isAdm()?'<th></th>':''}</tr></thead><tbody>${S.perfis.filter(p=>p.aprovado).map(row).join('')}</tbody></table></div>`;
+}
+async function aprovar(id){if(await run(sb.from('profiles').update({aprovado:true}).eq('id',id),'Aprovado')){await loadAll();shell()}}
+async function setRole(id,r){if(await run(sb.from('profiles').update({role:r}).eq('id',id),'Acesso atualizado'))await loadAll()}
+async function rmPerfil(id){if(!confirm('Remover este membro do sistema?'))return;if(await run(sb.from('profiles').delete().eq('id',id),'Removido')){await loadAll();shell()}}
+
+/* ---------- PERFIL ---------- */
+function vPerfil(){
+ head('Meu perfil','Seus dados e disponibilidade');
+ const p=S.me,mine=S.indis.filter(i=>i.profile_id===p.id&&i.data>=hoje()).sort((a,b)=>a.data.localeCompare(b.data));
+ $('#body').innerHTML=`<div class="grid g2"><div class="card"><h2>Dados</h2><form onsubmit="return savePerfil(event)"><label>Nome</label><input name="nome" value="${esc(p.nome)}" required><label>Telefone / WhatsApp</label><input name="telefone" value="${esc(p.telefone)}">
+ <label>Funções que exerço</label><div id="fn">${FUNCOES.map(f=>`<span class="chip ${(p.funcoes||[]).includes(f)?'on':''}" onclick="this.classList.toggle('on')">${f}</span>`).join('')}</div>
+ <button class="btn" style="margin-top:12px">Salvar</button></form></div>
+ <div class="card"><h2>Dias em que não posso</h2><p class="mut sm">Os líderes veem um aviso ao montar a escala.</p>
+ <form class="row" onsubmit="return addIndis(event)"><input type="date" name="d" required min="${hoje()}"><input name="m" placeholder="Motivo (opcional)"><button class="btn" style="flex:0">Adicionar</button></form>
+ <div style="margin-top:10px">${mine.map(i=>`<div class="li" style="cursor:default"><b>${fmtD(i.data)}</b><span class="mut">${esc(i.motivo||'')}</span><button class="btn s dng" style="margin-left:auto" onclick="delIndis(${i.id})">×</button></div>`).join('')||'<div class="mut">Nenhuma data bloqueada.</div>'}</div></div></div>`;
+}
+async function savePerfil(e){e.preventDefault();const f=new FormData(e.target);const funcoes=[...document.querySelectorAll('#fn .chip.on')].map(c=>c.textContent);
+ const o={nome:f.get('nome'),telefone:f.get('telefone')||null,funcoes};
+ if(await run(sb.from('profiles').update(o).eq('id',S.me.id),'Perfil salvo')){Object.assign(S.me,o);await loadAll();shell()}return false}
+async function addIndis(e){e.preventDefault();const f=new FormData(e.target);if(await run(sb.from('indisponibilidades').insert({profile_id:S.me.id,data:f.get('d'),motivo:f.get('m')||null}),'Data registrada')){await loadAll();route()}return false}
+async function delIndis(id){if(await run(sb.from('indisponibilidades').delete().eq('id',id))){await loadAll();route()}}
+
+start();
+</script>
+</body>
+</html>
