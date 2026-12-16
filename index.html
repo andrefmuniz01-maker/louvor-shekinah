@@ -678,15 +678,21 @@ function vEquipe(){
   <td>${(p.funcoes||[]).map(f=>`<span class="chip st">${esc(f)}</span>`).join('')}</td>
   <td>${isAdm()&&p.id!==S.me.id?`<select style="width:200px" onchange="setRole('${p.id}',this.value)">${Object.entries(ROLE).map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select>`:`<span class="chip gold st">${ROLE[p.role]}</span>`}</td>
   ${isAdm()?`<td>${p.id!==S.me.id?`<button class="btn s dng" onclick="rmPerfil('${p.id}')">Remover</button>`:''}</td>`:''}</tr>`;
- $('#body').innerHTML=`${isAdm()&&pend.length?`<div class="card" style="border-color:var(--acc)"><h2 style="margin-bottom:8px">Aguardando aprovação (${pend.length})</h2>${pend.map(p=>`<div class="li" style="cursor:default"><span class="av">${ini(p.nome)}</span><div style="flex:1"><b>${esc(p.nome)}</b><div class="mut sm">${esc(p.email||'')}</div></div><button class="btn s" onclick="aprovar('${p.id}')">Aprovar</button> <button class="btn s dng" onclick="rmPerfil('${p.id}')">Recusar</button></div>`).join('')}</div>`:''}
+ $('#body').innerHTML=`${isAdm()&&pend.length?`<div class="card" style="border-color:var(--acc)"><h2 style="margin-bottom:8px">Aguardando aprovação (${pend.length})</h2>${pend.map(p=>`<div class="li" style="cursor:default"><span class="av">${ini(p.nome)}</span><div style="flex:1"><b>${esc(p.nome)}</b><div class="mut sm">${esc(p.email||'')}</div>${(()=>{const g=provavelInteg(p);return g?`<span class="chip ${g.lider?'gold':'gr'} st" style="margin-top:4px">Parece ser ${esc(g.nome)}${g.lider?' · líder → acesso total':''}</span>`:'<span class="chip st" style="margin-top:4px">Nome não encontrado na equipe — confira antes de aprovar</span>'})()}</div><button class="btn s" onclick="aprovar('${p.id}')">Aprovar</button> <button class="btn s dng" onclick="rmPerfil('${p.id}')">Recusar</button></div>`).join('')}</div>`:''}
  <div class="card" style="padding:6px 10px"><div style="padding:12px 10px 0;display:flex;align-items:center;gap:10px"><div style="flex:1"><h2>Integrantes da equipe de louvor (${S.integ.length} ativos)</h2><div class="mut sm">É daqui que o assistente de escala escolhe as pessoas. Defina voz, instrumento, quem ministra e o limite de escalas por mês.</div></div>${isEd()?'<button class="btn s" onclick="formInteg()">+ Integrante</button>':''}</div>
-  <table><thead><tr><th>Integrante</th><th>Função na escala</th><th class="hm">Ministra</th><th class="hm">Máx./mês</th><th class="hm">Conta no sistema</th>${isEd()?'<th></th>':''}</tr></thead><tbody>${S.integAll.map(i=>{const pf=S.perfis.find(p=>p.id===i.profile_id);return `<tr style="${i.ativo?'':'opacity:.5'}"><td><div style="display:flex;gap:10px;align-items:center"><span class="av">${ini(i.nome)}</span><b>${esc(i.nome)}</b>${i.ativo?'':'<span class="chip st">inativo</span>'}</div></td>
+  <table><thead><tr><th>Integrante</th><th>Função na escala</th><th class="hm">Ministra</th><th class="hm">Máx./mês</th><th class="hm">Conta no sistema</th>${isEd()?'<th></th>':''}</tr></thead><tbody>${S.integAll.map(i=>{const pf=S.perfis.find(p=>p.id===i.profile_id);return `<tr style="${i.ativo?'':'opacity:.5'}"><td><div style="display:flex;gap:10px;align-items:center"><span class="av">${ini(i.nome)}</span><b>${esc(i.nome)}</b>${i.lider?'<span class="chip gold st" style="margin:0">★ Líder</span>':''}${i.ativo?'':'<span class="chip st">inativo</span>'}</div></td>
   <td>${i.tipo==='vocal'?`<span class="chip gold st">${esc(i.voz||'voz não definida')}</span>`:i.instrumentos.map(x=>`<span class="chip gold st">${esc(x)}</span>`).join('')||'<span class="mut sm">—</span>'}</td>
   <td class="hm">${i.pode_ministrar?'✓':''}</td><td class="hm">${i.max_mes}</td><td class="hm">${pf?`<span class="chip gr st">✓ ${esc(pf.nome)}</span>`:'<span class="mut sm">sem conta</span>'}</td>
   ${isEd()?`<td><button class="btn s sec" onclick="formInteg(${i.id})">Editar</button></td>`:''}</tr>`}).join('')}</tbody></table></div>
  <div class="card" style="padding:6px 10px"><div style="padding:10px 10px 0"><h2>Usuários com acesso ao sistema</h2></div><table><thead><tr><th>Membro</th><th>Funções</th><th>Acesso</th>${isAdm()?'<th></th>':''}</tr></thead><tbody>${S.perfis.filter(p=>p.aprovado).map(row).join('')}</tbody></table></div>`;
 }
-async function aprovar(id){if(await run(sb.from('profiles').update({aprovado:true}).eq('id',id),'Aprovado')){await loadAll();shell()}}
+const provavelInteg=p=>{const pn=norm((p.nome||'').trim().split(' ')[0]);const m=S.integAll.filter(i=>!i.profile_id&&i.ativo&&norm(i.nome.split(' ')[0])===pn);return m.length===1?m[0]:null};
+async function aprovar(id){
+ const p=S.perfis.find(x=>x.id===id);const ig=p&&provavelInteg(p);
+ if(!await run(sb.from('profiles').update({aprovado:true,...(ig&&ig.lider?{role:'admin'}:{})}).eq('id',id)))return;
+ toast(ig&&ig.lider?`Aprovado como líder (${ig.nome}) ✓`:ig?`Aprovado e vinculado a ${ig.nome} ✓`:'Aprovado');
+ await loadAll();shell();
+}
 async function setRole(id,r){if(await run(sb.from('profiles').update({role:r}).eq('id',id),'Acesso atualizado'))await loadAll()}
 async function rmPerfil(id){if(!confirm('Remover este membro do sistema?'))return;if(await run(sb.from('profiles').delete().eq('id',id),'Removido')){await loadAll();shell()}}
 
@@ -749,7 +755,7 @@ let GEN={cfg:null,draft:[],seed:1};
 function abrirAssistente(){
  const ult=S.cultos.length?S.cultos[S.cultos.length-1].data:hoje();
  const ini=addDias(ult>hoje()?ult:hoje(),1);
- GEN={seed:1,draft:[],cfg:{ini,fim:addDias(ini,41),slots:['0|noite'],fn:{Ministro:1,Soprano:1,Contralto:1,Tenor:1,Bateria:1,Baixo:1,Guitarra:1,Violão:1,Teclado:0},evitar:true,rep:true,nrep:5}};
+ GEN={seed:1,draft:[],cfg:{ini,fim:addDias(ini,41),slots:['0|noite'],fn:{Ministro:1,Soprano:1,Contralto:1,Tenor:1,Bateria:1,Baixo:1,Guitarra:1,Violão:1,Teclado:1},evitar:true,rep:true,nrep:5}};
  cfgModal();
 }
 function cfgModal(){
@@ -779,9 +785,10 @@ function genRun(){
   for(const f of reqs){
    const cs=candidatos(f,s.data,{usados,draft,rand});
    const ok=x=>!x.b&&!x.ocupado;
-   const pick=cs.find(x=>ok(x)&&!x.estouro&&!(c.evitar&&x.prev))||cs.find(x=>ok(x)&&!x.estouro)||cs.find(ok);
+   const opc=f==='Teclado'; // teclado é opcional: só entra se houver alguém disponível dentro do limite mensal
+   const pick=cs.find(x=>ok(x)&&!x.estouro&&!(c.evitar&&x.prev))||cs.find(x=>ok(x)&&!x.estouro)||(opc?null:cs.find(ok));
    if(pick){usados.push(pick.i.id);item.equipe.push({funcao:f,integrante_id:pick.i.id,nome:pick.i.nome})}
-   else item.equipe.push({funcao:f,integrante_id:null,nome:''});
+   else if(!opc)item.equipe.push({funcao:f,integrante_id:null,nome:''});
   }
   item.equipe.sort((a,b)=>FN_ORDEM.indexOf(a.funcao)-FN_ORDEM.indexOf(b.funcao));
   if(c.rep){
@@ -921,13 +928,14 @@ function formInteg(id){
  <div id="iin" style="${i.tipo==='vocal'?'display:none':''}"><label>Instrumentos</label><div id="iinc">${INSTR.map(x=>`<span class="chip ${(i.instrumentos||[]).includes(x)?'on':''}" onclick="this.classList.toggle('on')">${x}</span>`).join('')}</div></div>
  <div class="row"><div><label>Máximo de escalas por mês</label><input type="number" name="max_mes" min="1" max="8" value="${i.max_mes}"></div><div><label>Conta no sistema</label><select name="profile_id"><option value="">— sem conta —</option>${S.perfis.filter(p=>p.aprovado).map(p=>`<option value="${p.id}" ${i.profile_id===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></div></div>
  <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)"><input type="checkbox" name="pode_ministrar" style="width:auto" ${i.pode_ministrar?'checked':''}> Pode ministrar (conduzir o louvor)</label>
+ <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)"><input type="checkbox" name="lider" style="width:auto" ${i.lider?'checked':''}> Líder do louvor (recebe acesso total ao criar a conta)</label>
  <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)"><input type="checkbox" name="ativo" style="width:auto" ${i.ativo?'checked':''}> Ativo na escala</label>
  <div style="margin-top:16px;display:flex;gap:8px"><button class="btn">Salvar</button><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button></div></form>`);
 }
 async function saveInteg(e,id){
  e.preventDefault();const f=new FormData(e.target);const tipo=f.get('tipo');
  const o={nome:f.get('nome').trim(),tipo,voz:tipo==='vocal'?(f.get('voz')||null):null,instrumentos:tipo==='instrumental'?[...document.querySelectorAll('#iinc .chip.on')].map(c=>c.textContent):[],
-  max_mes:+f.get('max_mes')||3,pode_ministrar:f.has('pode_ministrar'),ativo:f.has('ativo'),profile_id:f.get('profile_id')||null};
+  max_mes:+f.get('max_mes')||3,pode_ministrar:f.has('pode_ministrar'),lider:f.has('lider'),ativo:f.has('ativo'),profile_id:f.get('profile_id')||null};
  const r=id?sb.from('integrantes').update(o).eq('id',id):sb.from('integrantes').insert(o);
  if(await run(r,'Integrante salvo')){await loadAll();closeModal();route()}return false;
 }
