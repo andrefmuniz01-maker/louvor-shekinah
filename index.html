@@ -981,7 +981,7 @@ let GEN={cfg:null,draft:[],seed:1};
 function abrirAssistente(){
  const ult=S.cultos.length?S.cultos[S.cultos.length-1].data:hoje();
  const ini=addDias(ult>hoje()?ult:hoje(),1);
- GEN={seed:1,draft:[],cfg:{ini,fim:addDias(ini,41),slots:['0|noite'],fn:{Ministro:1,Soprano:1,Contralto:1,Tenor:1,Bateria:1,Baixo:1,Guitarra:1,Violão:1,Teclado:1},evitar:true,rep:true,nrep:5}};
+ GEN={seed:1,draft:[],cfg:{ini,fim:addDias(ini,41),slots:['0|noite'],vocais:'auto',fn:{Ministro:1,Soprano:1,Contralto:1,Tenor:1,Bateria:1,Baixo:1,Guitarra:1,Violão:1,Teclado:1},evitar:true,rep:true,nrep:5}};
  cfgModal();
 }
 function cfgModal(){
@@ -990,7 +990,9 @@ function cfgModal(){
  <div class="row"><div><label>De</label><input type="date" value="${c.ini}" onchange="GEN.cfg.ini=this.value"></div><div><label>Até</label><input type="date" value="${c.fim}" onchange="GEN.cfg.fim=this.value"></div></div>
  <label>Cultos do período</label><div>${SLOTS.map(([k,l])=>`<span class="chip ${c.slots.includes(k)?'on':''}" onclick="togSlot('${k}',this)">${l}</span>`).join('')}</div>
  <label>Funções em cada culto</label><div class="grid g4" style="gap:10px">${FN_ORDEM.filter(f=>f!=='Vocal').map(f=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;border:1px solid var(--line);border-radius:11px;padding:6px 10px"><span>${f}</span><input type="number" min="0" max="4" value="${c.fn[f]||0}" style="width:56px;padding:5px 8px" onchange="GEN.cfg.fn['${f}']=+this.value"></div>`).join('')}</div>
- <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);font-weight:500"><input type="checkbox" style="width:auto" ${c.evitar?'checked':''} onchange="GEN.cfg.evitar=this.checked"> Evitar escalar quem tocou no culto anterior (descanso)</label>
+ <label>Quantidade de vocais por culto</label><div class="seg" id="segv">${[[4,'4 vocais'],['auto','4 ou 5 (se houver gente livre)'],[5,'5 vocais']].map(([v,l])=>`<button type="button" class="${c.vocais===v?'on':''}" onclick="GEN.cfg.vocais=${typeof v==='number'?v:"'"+v+"'"};[...$('#segv').children].forEach(b=>b.classList.toggle('on',b===this))">${l}</button>`).join('')}</div>
+ <div class="mut sm" style="margin-top:6px">Os vocais incluem o ministro. A 5ª voz é uma vaga extra (qualquer vocal livre). <b>Teclado</b> só entra quando houver alguém livre dentro do limite do mês (hoje, o Gabriel).</div>
+ <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);font-weight:500;margin-top:14px"><input type="checkbox" style="width:auto" ${c.evitar?'checked':''} onchange="GEN.cfg.evitar=this.checked"> Evitar escalar quem tocou no culto anterior (descanso)</label>
  <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);font-weight:500"><input type="checkbox" style="width:auto" ${c.rep?'checked':''} onchange="GEN.cfg.rep=this.checked"> Sugerir também <input type="number" min="1" max="10" value="${c.nrep}" style="width:60px;padding:4px 8px" onchange="GEN.cfg.nrep=+this.value"> músicas por culto (variando categorias e priorizando as há mais tempo sem tocar)</label>
  <div style="margin-top:18px;display:flex;gap:8px"><button class="btn" onclick="genRun()">Gerar proposta</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
 }
@@ -1002,6 +1004,7 @@ function genRun(){
  for(let d=c.ini;d<=c.fim;d=addDias(d,1)){const dow=D(d).getDay();c.slots.forEach(s=>{const[w,per]=s.split('|');if(+w===dow)slots.push({data:d,periodo:per})})}
  const draft=[],usadasRep=new Set();let ign=0,ci=Math.floor(rand()*7);
  const reqsBase=[];Object.entries(c.fn).forEach(([f,n])=>{for(let k=0;k<n;k++)reqsBase.push(f)});
+ if(c.vocais===5||c.vocais==='auto')reqsBase.push('Vocal'); // 5ª voz: obrigatória no modo 5, opcional no modo "4 ou 5"
  for(const s of slots){
   if(S.cultos.some(x=>x.data===s.data&&x.periodo===s.periodo)){ign++;continue}
   const key=s.data+'|'+s.periodo;
@@ -1011,7 +1014,7 @@ function genRun(){
   for(const f of reqs){
    const cs=candidatos(f,s.data,{usados,draft,rand});
    const ok=x=>!x.b&&!x.ocupado;
-   const opc=f==='Teclado'; // teclado é opcional: só entra se houver alguém disponível dentro do limite mensal
+   const opc=f==='Teclado'||(f==='Vocal'&&c.vocais==='auto'); // teclado e a 5ª voz (modo automático) só entram se houver alguém livre dentro do limite mensal
    const pick=cs.find(x=>ok(x)&&!x.estouro&&!(c.evitar&&x.prev))||cs.find(x=>ok(x)&&!x.estouro)||(opc?null:cs.find(ok));
    if(pick){usados.push(pick.i.id);item.equipe.push({funcao:f,integrante_id:pick.i.id,nome:pick.i.nome})}
    else if(!opc)item.equipe.push({funcao:f,integrante_id:null,nome:''});
