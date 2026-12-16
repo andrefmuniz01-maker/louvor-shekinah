@@ -140,6 +140,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--card2);border:1px solid v
 .cal .ev.me{background:linear-gradient(135deg,var(--acc),#e3bd63);color:#2a1d05}
 .cal .dd.clk{cursor:pointer;transition:border-color .15s,background .15s}.cal .dd.clk:hover{border-color:var(--pri);background:var(--pri-l)}
 .cal .dd.blk{background:var(--err-l);border-color:var(--err)}.cal .dd.pst{opacity:.45}
+.pn.off{display:none}@media print{.pn.off{display:block!important}.seg{display:none}}
 .calh{display:flex;align-items:center;gap:10px;margin-bottom:14px}.calh h2{font-family:var(--serif);font-size:22px;flex:1}
 
 /* modal / paleta */
@@ -214,6 +215,7 @@ const ICON={
  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+ spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
  db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
@@ -301,7 +303,7 @@ function allCats(){const c={};S.musicas.forEach(m=>{if(m.tema_chave)c[m.tema_cha
 const MAP=()=>Object.fromEntries(S.musicas.map(m=>[m.id,m]));
 
 /* ---------- casca e navegação ---------- */
-const MENU=[['Geral','inicio','Início','home'],['Repertório','musicas','Músicas','music'],['','temas','Temas bíblicos','book'],
+const MENU=[['Geral','inicio','Início','home'],['Repertório','musicas','Músicas','music'],['','temas','Temas bíblicos','book'],['','sug','Sugestor de músicas','spark'],
  ['Equipe & agenda','escalas','Escalas','cal'],['','disp','Disponibilidade','ban'],['','ensaios','Ensaios','mic'],['','avisos','Mural de avisos','bell'],['','equipe','Equipe','users'],
  ['Administração','dados','Dados & Excel','db'],['','perfil','Meu perfil','user']];
 function shell(){
@@ -316,7 +318,7 @@ function shell(){
 }
 function nav(v,a=null){view=v;arg=a;location.hash=v;$('#side').classList.remove('open');shell()}
 function route(){
- const f={inicio:vInicio,musicas:vMusicas,temas:vTemas,escalas:vEscalas,ensaios:vEnsaios,avisos:vAvisos,equipe:vEquipe,perfil:vPerfil,disp:vDisp,dados:vDados}[view]||vInicio;
+ const f={inicio:vInicio,musicas:vMusicas,temas:vTemas,escalas:vEscalas,ensaios:vEnsaios,avisos:vAvisos,equipe:vEquipe,perfil:vPerfil,disp:vDisp,dados:vDados,sug:vSug}[view]||vInicio;
  $('#main').innerHTML=`<div class="top"><button class="mbtn" onclick="$('#side').classList.toggle('open')">☰</button><div id="ttl"></div><div class="sp"></div><div id="acts"></div></div><div id="body"></div>`;
  f();window.scrollTo(0,0);
 }
@@ -540,7 +542,7 @@ function openCmd(){
 function cmdRender(){
  const q=norm($('#cq').value).split(/\s+/).filter(Boolean);const it=[];
  const ok=t=>!q.length||q.every(w=>norm(t).includes(w));
- const nav_=[['inicio','Início'],['musicas','Músicas'],['temas','Temas bíblicos'],['escalas','Escalas'],['ensaios','Ensaios'],['avisos','Mural de avisos'],['equipe','Equipe'],['perfil','Meu perfil'],['disp','Disponibilidade'],['dados','Dados & Excel']].filter(x=>q.length&&ok(x[1]));
+ const nav_=[['inicio','Início'],['musicas','Músicas'],['temas','Temas bíblicos'],['sug','Sugestor de músicas'],['escalas','Escalas'],['ensaios','Ensaios'],['avisos','Mural de avisos'],['equipe','Equipe'],['perfil','Meu perfil'],['disp','Disponibilidade'],['dados','Dados & Excel']].filter(x=>q.length&&ok(x[1]));
  nav_.forEach(([k,l])=>it.push({g:'Ir para',t:l,s:'',f:()=>{closeModal();nav(k)}}));
  S.musicas.filter(m=>q.length&&ok(m.titulo+' '+(m.autor||'')+' '+(m.tema_chave||'')+' '+m.tematica.join(' ')+' '+m.versiculos.join(' '))).slice(0,7).forEach(m=>it.push({g:'Músicas',t:m.titulo,s:[m.tom_original,m.tema_chave].filter(Boolean).join(' · '),f:()=>detMusica(m.id)}));
  S.cultos.filter(c=>q.length&&ok((c.titulo||'')+' '+fmtD(c.data)+' '+(c.tema||''))).slice(-5).forEach(c=>it.push({g:'Cultos',t:(c.titulo||'Culto')+' · '+fmtD(c.data),s:'',f:()=>{closeModal();nav('escalas',c.id)}}));
@@ -555,17 +557,27 @@ function cmdKey(e){
  if(e.key==='Enter'){e.preventDefault();CMD.items[CMD.sel].f()}
 }
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&S.me){e.preventDefault();openCmd()}});
+let DT={tab:'rep',id:0};
+function detTab(t){DT.tab=t;detCulto(S.cultos.find(x=>x.id===DT.id))}
 function detCulto(c){
+ if(DT.id!==c.id)DT={tab:'rep',id:c.id};
  const M=MAP();
  head(esc(c.titulo||'Culto de '+c.periodo),`${fmtD(c.data)} · ${c.periodo}`,`<button class="btn ghost" onclick="nav('escalas')">← Voltar</button> <button class="btn sec" onclick="copiarCulto(${c.id})">Copiar p/ WhatsApp</button> <button class="btn sec" onclick="print()">Imprimir</button>${isEd()?` <button class="btn" onclick="formCulto(${c.id})">Editar</button>`:''}`);
  const ms=[...c.culto_musicas].sort((a,b)=>a.ordem-b.ordem);
  const tempo=ms.reduce((s,x)=>s+(M[x.musica_id]?.duracao_seg||0),0);
- $('#body').innerHTML=`${c.tema||c.texto_base?`<div class="verse"><b>${esc(c.tema||'')}</b> ${c.texto_base?'· 📖 '+esc(c.texto_base):''}</div>`:''}
- <div class="grid g2"><div class="card"><h2 style="margin-bottom:8px">Repertório ${tempo?`<span class="mut sm">· ~${Math.round(tempo/60)} min</span>`:''}</h2>
-  ${ms.map((x,i)=>{const m=M[x.musica_id];return m?`<div class="li" onclick="detMusica(${m.id})"><span class="num">${i+1}</span><div style="flex:1"><div class="tm">${esc(m.titulo)}</div><div class="mut sm">${esc(m.autor||'')}</div>${x.observacao?`<div class="sm" style="color:#8a5f0c">${esc(x.observacao)}</div>`:''}</div><span class="chip gold">${esc(x.tom||m.tom_original||'—')}</span></div>`:''}).join('')||'<div class="empty">Sem músicas.</div>'}</div>
-  <div class="card"><h2 style="margin-bottom:8px">Equipe</h2>${c.culto_equipe.map(e=>{const ig=S.integAll.find(i=>i.id===e.integrante_id);const b=ig&&c.data>=hoje()?bloq(ig,c.data):null;return `<div class="li" style="cursor:default"><span class="av">${ini(e.nome)}</span><div><b>${esc(e.nome)}</b>${b?`<div class="sm" style="color:var(--err)">⚠ marcou indisponível${b.motivo?' · '+esc(b.motivo):''}</div>`:''}</div><span class="chip st" style="margin-left:auto">${esc(e.funcao)}</span></div>`}).join('')||'<div class="empty">Equipe não definida.</div>'}</div></div>
-  ${c.liturgia?`<div class="card"><h2 style="margin-bottom:8px">Liturgia</h2><pre>${esc(c.liturgia)}</pre></div>`:''}
-  ${c.observacoes?`<div class="card"><h2 style="margin-bottom:8px">Observações</h2>${esc(c.observacoes)}</div>`:''}`;
+ const tab=DT.tab,temLit=!!(c.liturgia||c.observacoes);
+ const grupo=f=>['Ministro','Vocal','Soprano','Contralto','Tenor'].includes(f)?0:['Sonoplastia','Slides','Mídia'].includes(f)?2:1;
+ const GN=['Ministração e vozes','Banda','Apoio técnico'];
+ const pessoa=e=>{const ig=S.integAll.find(i=>i.id===e.integrante_id);const b=ig&&c.data>=hoje()?bloq(ig,c.data):null;return `<div class="li" style="cursor:default"><span class="av">${ini(e.nome)}</span><div><b>${esc(e.nome)}</b>${b?`<div class="sm" style="color:var(--err)">⚠ marcou indisponível${b.motivo?' · '+esc(b.motivo):''}</div>`:''}</div><span class="chip st" style="margin-left:auto">${esc(e.funcao)}</span></div>`};
+ const msg=c.tema||c.texto_base
+  ?`<div class="verse" style="margin-bottom:16px"><div class="mut" style="text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:700">Mensagem</div><b style="font-size:17px">${esc(c.tema||'Tema não informado')}</b>${c.texto_base?`<div>📖 ${esc(c.texto_base)}</div>`:''}</div>`
+  :(isEd()&&c.data>=hoje()?`<div class="verse" style="margin-bottom:16px">Sem tema da mensagem ainda. <a href="#" onclick="formCulto(${c.id});return false" style="color:var(--pri);font-weight:600">Informe o tema e o texto bíblico</a> para receber sugestões de músicas.</div>`:'');
+ const pRep=`<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Repertório ${tempo?`<span class="mut sm">· ~${Math.round(tempo/60)} min`+'</span>':''}</h2>${isEd()?`<button class="btn s sec" onclick="sugDoCulto(${c.id})">✨ Sugerir pelo tema</button>`:''}</div>
+  ${ms.map((x,i)=>{const m=M[x.musica_id];return m?`<div class="li" onclick="detMusica(${m.id})"><span class="num">${i+1}</span><div style="flex:1"><div class="tm">${esc(m.titulo)}</div><div class="mut sm">${esc(m.autor||'')}</div>${x.observacao?`<div class="sm" style="color:#8a5f0c">${esc(x.observacao)}</div>`:''}</div><span class="chip gold">${esc(x.tom||m.tom_original||'—')}</span></div>`:''}).join('')||'<div class="empty">Repertório ainda não definido.'+(isEd()?' Use <b>✨ Sugerir pelo tema</b> ou edite o culto.':'')+'</div>'}</div>`;
+ const pEq=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${[0,1,2].map(g=>{const l=c.culto_equipe.filter(e=>grupo(e.funcao)===g);return l.length?`<div class="card"><h2 style="margin-bottom:8px">${GN[g]}</h2>${l.map(pessoa).join('')}</div>`:''}).join('')||'<div class="card empty">Equipe não definida.</div>'}</div>`;
+ const pLit=`${c.liturgia?`<div class="card"><h2 style="margin-bottom:8px">Liturgia</h2><pre>${esc(c.liturgia)}</pre></div>`:''}${c.observacoes?`<div class="card"><h2 style="margin-bottom:8px">Observações</h2>${esc(c.observacoes)}</div>`:''}`;
+ $('#body').innerHTML=`${msg}<div class="seg" style="margin-bottom:16px"><button class="${tab==='rep'?'on':''}" onclick="detTab('rep')">🎵 Repertório · ${ms.length}</button><button class="${tab==='eq'?'on':''}" onclick="detTab('eq')">👥 Equipe · ${c.culto_equipe.length}</button>${temLit?`<button class="${tab==='lit'?'on':''}" onclick="detTab('lit')">📄 Liturgia e notas</button>`:''}</div>
+ <div class="pn ${tab==='rep'?'':'off'}">${pRep}</div><div class="pn ${tab==='eq'?'':'off'}">${pEq}</div>${temLit?`<div class="pn ${tab==='lit'?'':'off'}">${pLit}</div>`:''}`;
 }
 function copiarCulto(id){
  const c=S.cultos.find(x=>x.id===id),M=MAP();
@@ -580,16 +592,20 @@ function formCulto(id){
  openModal(`${mhead(id?'Editar culto':'Novo culto')}<form id="fc" onsubmit="return saveCulto(event)">
  <div class="row">${f('data','Data *',c.data,'date')}<div><label>Período</label><select name="periodo">${['manhã','tarde','noite','especial'].map(p=>`<option ${c.periodo===p?'selected':''}>${p}</option>`).join('')}</select></div>${f('titulo','Título',c.titulo)}</div>
  <div class="row">${f('tema','Tema do culto',c.tema)}${f('texto_base','Texto base',c.texto_base)}</div>
- <label>Equipe <span style="text-transform:none;letter-spacing:0;font-weight:500">— quem marcou o dia como indisponível aparece bloqueado</span></label><div id="eqs"></div><button type="button" class="btn s sec" onclick="CF.equipe.push({nome:'',funcao:'Soprano',integrante_id:null});rEq()">+ Adicionar pessoa</button>
- <label>Repertório (na ordem)</label><div id="cms"></div>
- <div class="row" style="margin-top:6px"><input id="msq" placeholder="Buscar música para adicionar…" oninput="sugMusica()"><select onchange="sugCat(this.value)"><option value="">💡 Sugerir por categoria…</option>${allCats().map(([t])=>`<option>${esc(t)}</option>`).join('')}</select></div><div id="sgm"></div>
- <label>Liturgia</label><textarea name="liturgia">${esc(c.liturgia)}</textarea>
- <label>Observações</label><textarea name="observacoes" style="min-height:50px">${esc(c.observacoes)}</textarea>
+ <div class="seg" id="fct" style="margin:16px 0 8px"><button type="button" class="on" onclick="fcTab(0)">👥 Equipe</button><button type="button" onclick="fcTab(1)">🎵 Repertório</button><button type="button" onclick="fcTab(2)">📄 Liturgia e notas</button></div>
+ <div id="fp0"><div class="mut sm" style="margin-bottom:8px">Quem marcou o dia como indisponível aparece bloqueado.</div><div id="eqs"></div><button type="button" class="btn s sec" onclick="CF.equipe.push({nome:'',funcao:'Soprano',integrante_id:null});rEq()">+ Adicionar pessoa</button></div>
+ <div id="fp1" style="display:none"><div class="card" style="background:var(--card2);padding:14px;margin-bottom:12px"><b>✨ Sugestão pelo tema da mensagem</b><div class="mut sm" style="margin:2px 0 8px">Preencha o <b>tema</b> e o <b>texto base</b> acima e o sistema indica as músicas que combinam.</div><button type="button" class="btn sec" onclick="sugForm()">Sugerir músicas</button><div id="sgx" style="margin-top:10px"></div></div>
+  <label>Repertório (na ordem)</label><div id="cms"></div>
+  <div class="row" style="margin-top:6px"><input id="msq" placeholder="Buscar música para adicionar…" oninput="sugMusica()"><select onchange="sugCat(this.value)"><option value="">💡 Sugerir por categoria…</option>${allCats().map(([t])=>`<option>${esc(t)}</option>`).join('')}</select></div><div id="sgm"></div></div>
+ <div id="fp2" style="display:none"><label>Liturgia</label><textarea name="liturgia">${esc(c.liturgia)}</textarea>
+  <label>Observações</label><textarea name="observacoes" style="min-height:50px">${esc(c.observacoes)}</textarea></div>
  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Salvar culto</button><button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>${id?`<button type="button" class="btn dng" style="margin-left:auto" onclick="delCulto(${id})">Excluir</button>`:''}</div></form>
 `);
  document.querySelector('#fc [name=data]').onchange=rEq;
  rEq();rMs();
 }
+function fcTab(i){[0,1,2].forEach(k=>{const e=$('#fp'+k);if(e)e.style.display=k===i?'':'none'});[...$('#fct').children].forEach((b,k)=>b.classList.toggle('on',k===i))}
+function fcCount(){const b=$('#fct');if(!b)return;b.children[0].textContent='👥 Equipe · '+CF.equipe.length;b.children[1].textContent='🎵 Repertório · '+CF.musicas.length}
 function rEq(){
  const data=document.querySelector('#fc [name=data]')?.value||hoje();
  const usados=CF.equipe.map(e=>e.integrante_id).filter(Boolean);
@@ -600,7 +616,7 @@ function rEq(){
   const fora=e.livre||(!e.integrante_id&&e.nome);
   return `<div class="row" style="margin-bottom:6px;align-items:center"><select style="flex:0 0 130px" onchange="CF.equipe[${i}].funcao=this.value;CF.equipe[${i}].integrante_id=null;CF.equipe[${i}].nome='';CF.equipe[${i}].livre=false;rEq()">${FUNCOES.map(f=>`<option ${e.funcao===f?'selected':''}>${f}</option>`).join('')}</select>
   ${fora?`<input value="${esc(e.nome)}" placeholder="Nome (fora da lista)" onchange="CF.equipe[${i}].nome=this.value">`:`<select onchange="eqPick(${i},this.value)"><option value="">— escolher pessoa —</option>${opts}<option value="__livre">✍ Outro nome…</option></select>`}
-  ${bAtual?'<span class="chip rd st" style="flex:0;white-space:nowrap">indisponível</span>':''}<button type="button" class="btn s dng" style="flex:0" onclick="CF.equipe.splice(${i},1);rEq()">×</button></div>`}).join('');
+  ${bAtual?'<span class="chip rd st" style="flex:0;white-space:nowrap">indisponível</span>':''}<button type="button" class="btn s dng" style="flex:0" onclick="CF.equipe.splice(${i},1);rEq()">×</button></div>`}).join('');fcCount();
 }
 function eqPick(i,v){
  if(v==='__livre'){CF.equipe[i].livre=true;CF.equipe[i].integrante_id=null;CF.equipe[i].nome='';return rEq()}
@@ -610,7 +626,7 @@ function rMs(){
  const M=MAP();
  $('#cms').innerHTML=CF.musicas.map((x,i)=>`<div class="li" style="cursor:default"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(M[x.musica_id]?.titulo||'?')}</b></div>
  <input style="width:70px" placeholder="${esc(M[x.musica_id]?.tom_original||'tom')}" value="${esc(x.tom)}" onchange="CF.musicas[${i}].tom=this.value">
- <button type="button" class="btn s sec" onclick="mvM(${i},-1)">↑</button><button type="button" class="btn s sec" onclick="mvM(${i},1)">↓</button><button type="button" class="btn s dng" onclick="CF.musicas.splice(${i},1);rMs()">×</button></div>`).join('')||'<div class="mut sm">Nenhuma música adicionada.</div>';
+ <button type="button" class="btn s sec" onclick="mvM(${i},-1)">↑</button><button type="button" class="btn s sec" onclick="mvM(${i},1)">↓</button><button type="button" class="btn s dng" onclick="CF.musicas.splice(${i},1);rMs()">×</button></div>`).join('')||'<div class="mut sm">Nenhuma música adicionada.</div>';fcCount();
 }
 function mvM(i,d){const j=i+d;if(j<0||j>=CF.musicas.length)return;[CF.musicas[i],CF.musicas[j]]=[CF.musicas[j],CF.musicas[i]];rMs()}
 function sugMusica(){
@@ -939,6 +955,188 @@ async function saveInteg(e,id){
   max_mes:+f.get('max_mes')||3,pode_ministrar:f.has('pode_ministrar'),lider:f.has('lider'),ativo:f.has('ativo'),profile_id:f.get('profile_id')||null};
  const r=id?sb.from('integrantes').update(o).eq('id',id):sb.from('integrantes').insert(o);
  if(await run(r,'Integrante salvo')){await loadAll();closeModal();route()}return false;
+}
+
+/* =====================================================================
+   SUGESTOR DE MÚSICAS: tema da mensagem + texto bíblico -> repertório
+   (roda no navegador, usa os temas e versículos de cada música no banco)
+   ===================================================================== */
+/*SUG-INI*/
+const LIVROS='Gênesis|genesis|gn|gen;Êxodo|exodo|ex;Levítico|levitico|lv;Números|numeros|nm;Deuteronômio|deuteronomio|dt;Josué|josue|js;Juízes|juizes|jz;Rute|rt;1 Samuel|1 sm;2 Samuel|2 sm;1 Reis|1 rs;2 Reis|2 rs;1 Crônicas|1 cronicas|1 cr;2 Crônicas|2 cronicas|2 cr;Esdras|ed;Neemias|ne;Ester|et;Jó|job;Salmos|salmo|sl;Provérbios|proverbios|pv|prov;Eclesiastes|ec;Cantares|cantico|canticos|ct;Isaías|isaias|is;Jeremias|jr;Lamentações|lamentacoes|lm;Ezequiel|ez;Daniel|dn;Oséias|oseias|os;Joel|jl;Amós|amos|am;Obadias|ob;Jonas|jn;Miquéias|miqueias|mq;Naum|na;Habacuque|hc;Sofonias|sf;Ageu|ag;Zacarias|zc;Malaquias|ml;Mateus|mt;Marcos|mc;Lucas|lc;João|joao|jo;Atos|at;Romanos|rm;1 Coríntios|1 corintios|1 co;2 Coríntios|2 corintios|2 co;Gálatas|galatas|gl;Efésios|efesios|ef;Filipenses|fp;Colossenses|cl;1 Tessalonicenses|1 ts;2 Tessalonicenses|2 ts;1 Timóteo|1 timoteo|1 tm;2 Timóteo|2 timoteo|2 tm;Tito|tt;Filemom|filemon|fm;Hebreus|hb;Tiago|tg;1 Pedro|1 pe;2 Pedro|2 pe;1 João|1 joao|1 jo;2 João|2 joao|2 jo;3 João|3 joao|3 jo;Judas|jd;Apocalipse|ap'.split(';').map(l=>l.split('|'));
+const BK={};LIVROS.forEach(l=>{BK[norm(l[0])]=l[0];l.slice(1).forEach(a=>BK[a]=l[0])});
+const PADRAO_REF=/^\W*([123])?\s*([a-z]+)\.?\s+(\d{1,3})(?::(\d{1,3})(?:\s*[-–]\s*(?:(\d{1,3}):)?(\d{1,3}))?|\s*[-–]\s*(\d{1,3}))?/;
+function parseRefs(txt){
+ const out=[];
+ norm(txt).split(/[;,•\n]+|\s+e\s+(?=[123]?\s*[a-z]+\.?\s+\d)/).forEach(p=>{
+  const m=p.match(PADRAO_REF);if(!m)return;
+  const b=BK[(m[1]?m[1]+' ':'')+m[2]];if(!b)return;
+  const ch=+m[3];let a,z;
+  if(m[4]){a=ch*1000+ +m[4];z=m[6]?(m[5]?+m[5]:ch)*1000+ +m[6]:a}
+  else if(m[7]){a=ch*1000+1;z=+m[7]*1000+999}
+  else{a=ch*1000+1;z=ch*1000+999}
+  out.push({b,a,z,ch,ch2:Math.floor(z/1000),txt:b+' '+ch+(m[4]?':'+m[4]+(m[6]?'-'+m[6]:''):m[7]?'-'+m[7]:'')});
+ });
+ return out;
+}
+const refsDe=m=>m._r||(m._r=parseRefs((m.versiculos||[]).join(' ; ')));
+function refScore(ur,sr){
+ let v=0,why='',tipo=0;
+ for(const u of ur)for(const s of sr){
+  if(u.b!==s.b)continue;
+  let x=.8,t=0;
+  if(u.a<=s.z&&s.a<=u.z){x=10;t=2}else if(u.ch<=s.ch2&&s.ch<=u.ch2){x=6;t=1}
+  if(x>v){v=x;tipo=t;why=s.txt}
+ }
+ return{v,tipo,why};
+}
+/* [rótulo, palavras que o pastor pode usar (início de palavra), temas das músicas que combinam] */
+const CONC=[
+['Graça','graca|imerecid','graca|salvacao|perdao|misericordia|amor de deus'],
+['Perdão e arrependimento','perdao|perdoa|arrepend|pecad|culpa|confess|reconcili','perdao|confiss|quebrantamento|contricao|purificacao|reconciliacao|absolvicao'],
+['Salvação','salva|evangelho|redenc|redim|resgat|justific|nascer de novo|conversao|convert','salvacao|redencao|justificacao|cruz|graca|soteriologia'],
+['Cruz e sacrifício','cruz|sacrific|calvario|paixao|sangue|expiac','cruz|redencao|sacrificio|ceia'],
+['Ressurreição','ressurre|pascoa|tumulo|vencer a morte','ressurreicao|pascoa|vitoria|eternidade'],
+['Amor de Deus','amor|amar|amad|agape','amor|cuidado de deus|bondade'],
+['Fé e confiança','fe\\b|confia|crer|crenc|acreditar|dependenc|entreg','fe|confianca|dependencia|seguranca|andar por fe'],
+['Esperança','esperanc|aguard|expectativa|futuro','esperanca|eternidade|segunda vinda|novos comecos'],
+['Provas e sofrimento','sofr|prova|deserto|tribula|afli|crise|luto|perda|vale da|angusti|ansied|medo|temor|dificuldad|processo|dor\\b','deserto|provas|perseveranca|consolo|consolacao|paz|protecao|refugio|confianca|vencendo o medo|processos dolorosos|resiliencia|cuidado de deus|ansiedade|descanso'],
+['Paz e descanso','paz\\b|descans|tranquil|sossego|repous','paz|descanso|seguranca|refugio'],
+['Cura e restauração','cura|sara|restaur|renov|recomec|novo comeco|reconstr','cura|restauracao|novos comecos|avivamento'],
+['Espírito Santo','espirito|pentecost|uncao|fogo|avivament|poder de deus','espirito santo|uncao|avivamento|pentecostes'],
+['Oração e intimidade','orac|orar|intimid|busca|buscar|clam|presenca|comunhao com deus','oracao|intimidade|busca por deus|presenca|clamor|intercessao|adoracao contemplativa'],
+['Adoração e louvor','adora|louv|exalt|gloria|honra|magnific|engrandec','adoracao|louvor|exaltacao|gloria|honra|celebracao'],
+['Gratidão','gratid|agradec|gracas a|acao de graca|acoes de graca','gratidao|acoes de graca|contentamento|bondade de deus'],
+['Santidade e consagração','santid|santific|consagr|pureza|separad|rendi|obedi|dedic|compromiss','santidade|consagracao|entrega|rendicao|obediencia|dedicacao|submissao|compromisso|santificacao'],
+['Soberania e reino','soberan|reino|majest|onipot|providenc|domin|senhorio|rei dos','soberania|reino de deus|providencia|atributos|senhorio|supremacia'],
+['Fidelidade e promessas','fiel|fidelid|promess|alianc|perseveran|constan|imutav','fidelidade|promessas|imutabilidade|perseveranca|memoria'],
+['Identidade em Cristo','identidade|filhos de deus|filho de deus|adoc|nova criatura|valor|chamad|quem sou','identidade|transformacao|nova vida|adocao|regeneracao'],
+['Missões e evangelismo','missa|missoes|evangeliz|ide\\b|testemunh|pregar|proclam|enviad|luz do mundo|sal da terra','missoes|evangelismo|testemunho|envio|missao'],
+['Discipulado e serviço','discip|servi|seguir|renunc|obra','discipulado|servico|renuncia|obediencia'],
+['Igreja, comunhão e unidade','igreja|comunh|unidade|unid|corpo de cristo|irmaos|koinonia|acolh|fraternid','igreja|comunhao|unidade|acolhimento|koinonia'],
+['Família','famil|casament|pais\\b|filhos\\b|lar\\b|esposa|marido','familia|casamento'],
+['Ceia do Senhor','ceia|pao e vinho|memorial','ceia|santa ceia'],
+['Natal e encarnação','natal|nasciment|encarna|emanuel|advento|belem|manjedoura','natal|encarnacao|advento'],
+['Volta de Cristo e eternidade','volta de|segunda vinda|escatolog|eterni|ceu\\b|juizo|vigia|vigilan|prepar','segunda vinda|volta de cristo|eternidade|escatologia'],
+['Guerra espiritual','guerra|batalha|inimigo|vitoria|vencer|armadura|combate|liberta|jugo|oprim','guerra espiritual|batalha|vitoria|libertacao|livramento|vencendo'],
+['Palavra de Deus','palavra|biblia|escritura|ensin|verdade|ouvir','palavra de deus|resposta a palavra|ouvir a voz'],
+['Criação','criac|criador|natureza|obra de deus|ceus','criacao|atributos'],
+['Propósito e vocação','proposito|vocac|vontade de deus|prioridad|tempo de deus|direcao|guia','proposito|vocacao|prioridades|tempo de deus|vontade'],
+['Humildade e quebrantamento','humild|quebrant|contri|orgulh','quebrantamento|confissao|humildade|contricao'],
+['Generosidade','oferta|dizimo|generos|mordom|doar|partilh','ofertorio|mordomia|responsabilidade social'],
+['Alegria e celebração','alegr|celebr|jubil|regozij|festa','celebracao|alegria|gratidao|louvor'],
+['Liberdade','liberd|livre|livra|cativeiro|escravi','liberdade|libertacao|livramento'],
+['Quem é Cristo','jesus|cristo|messias|cordeiro|bom pastor|caminho','cristologia|carater de cristo|supremacia|suficiencia de cristo'],
+['Deus é refúgio e proteção','refugi|protec|abrigo|fortaleza|rocha|escudo|socorro|ajuda','refugio|protecao|seguranca|cuidado de deus|dependencia']
+].map(([k,t,a])=>({k,re:new RegExp('\\b(?:'+t+')','g'),alvo:a.split('|')}));
+const STOP=new Set('sobre entre porque quando muito ainda deste desta essas esses tambem assim sempre todos todas nosso nossa cada pelos pelas serem sendo foram vamos ficar fazer quem esta este isso aquilo onde apos ante desde'.split(' '));
+const tg=m=>m._t||(m._t={tk:norm(m.tema_chave),tt:norm((m.tematica||[]).join(' | ')),ti:norm(m.titulo)});
+const WB={};const ini_=a=>WB[a]||(WB[a]=new RegExp('(?:^|[^a-z])'+a));/* a palavra começa aqui (evita "graça" dentro de "consagração") */
+function conceitos(t){const r={};CONC.forEach(c=>{const x=t.match(c.re);if(x)r[c.k]=1+(Math.min(x.length,3)-1)*.4});return r}
+function sugerir({tema='',texto='',resumo=''}){
+ const urefs=parseRefs(texto),tN=norm(tema),rN=norm(resumo),cw={};
+ [[conceitos(tN),1],[conceitos(rN),.55]].forEach(([o,p])=>{for(const k in o)cw[k]=(cw[k]||0)+o[k]*p});
+ const inf={};
+ if(urefs.length)S.musicas.forEach(m=>{if(refScore(urefs,refsDe(m)).v>=6){if(m.tema_chave)inf[m.tema_chave]=(inf[m.tema_chave]||0)+2;(m.tematica||[]).forEach(x=>inf[x]=(inf[x]||0)+1)}});
+ const infL=Object.entries(inf).sort((a,b)=>b[1]-a[1]).slice(0,6),infMax=infL[0]?infL[0][1]:1;
+ const toks=[...new Set((tN+' '+rN).split(/[^a-z]+/).filter(w=>w.length>=5&&!STOP.has(w)).map(w=>w.slice(0,5)))];
+ const hojeS=hoje();
+ const res=S.musicas.map(m=>{
+  const g=tg(m),br=urefs.length?refScore(urefs,refsDe(m)):{v:0,tipo:0,why:''};
+  let s=br.v;const lab=[];
+  CONC.forEach(c=>{const w=cw[c.k];if(!w)return;let b=0,n=0;c.alvo.forEach(a=>{const re=ini_(a);if(re.test(g.tk)){b=Math.max(b,5);n++}else if(re.test(g.tt)){b=Math.max(b,3);n++}else if(re.test(g.ti)){b=Math.max(b,1);n++}});if(b){s+=w*(b+Math.min(n-1,2)*.7);lab.push(c.k)}});
+  let si=0;infL.forEach(([tag,n])=>{const t=norm(tag);if(g.tk===t)si+=2.5*n/infMax;else if(t&&g.tt.includes(t))si+=1.5*n/infMax});s+=Math.min(si,5);
+  let sd=0;toks.forEach(w=>{const re=ini_(w);if(re.test(g.tk)||re.test(g.tt))sd+=1.6;else if(re.test(g.ti))sd+=1.2});s+=Math.min(sd,4);
+  const last=uso(m.id).last,dias=last?diasEntre(last,hojeS):null;
+  if(s>0&&dias!==null&&dias<14)s=Math.max(.1,s-2);
+  return{m,s,br,lab,dias,inf:si>=1.5};
+ }).filter(x=>x.s>=1.2).sort((a,b)=>b.s-a.s).slice(0,40);
+ const max=res[0]?res[0].s:1;res.forEach(x=>x.pct=Math.round(x.s/max*100));
+ return{res,urefs,temas:Object.entries(cw).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]),inf:infL.map(x=>x[0]),
+  ancoras:urefs.length?S.musicas.filter(m=>refScore(urefs,refsDe(m)).v>=6).length:0};
+}
+/* repertório proposto: as mais aderentes, sem repetir demais a mesma categoria */
+function propor(res,n=5){
+ const out=[],cat={};
+ for(const x of res){if(out.length>=n)break;const c=x.m.tema_chave||'-';if((cat[c]||0)>=2)continue;cat[c]=(cat[c]||0)+1;out.push(x.m.id)}
+ for(const x of res){if(out.length>=n)break;if(!out.includes(x.m.id))out.push(x.m.id)}
+ return out;
+}
+/*SUG-FIM*/
+const SG0=()=>({tema:'',texto:'',resumo:'',culto:0,r:null,sel:[],mais:false});
+let SG=SG0();
+function sugDoCulto(id){const c=S.cultos.find(x=>x.id===id);SG={...SG0(),tema:c.tema||'',texto:c.texto_base||'',culto:id};if(SG.tema||SG.texto)sugRodar(true);nav('sug')}
+function sugRodar(mudo){
+ if(!SG.tema.trim()&&!SG.texto.trim()&&!SG.resumo.trim()){if(!mudo)toast('Informe o tema da mensagem e/ou o texto bíblico');return}
+ SG.r=sugerir(SG);SG.sel=propor(SG.r.res);SG.mais=false;
+}
+function sugChip(x){
+ const b=x.br;const c=[];
+ if(b.tipo===2)c.push(`<span class="chip gr st">📖 mesmo trecho · ${esc(b.why)}</span>`);
+ else if(b.tipo===1)c.push(`<span class="chip gr st">📖 mesmo capítulo · ${esc(b.why)}</span>`);
+ x.lab.slice(0,3).forEach(l=>c.push(`<span class="chip gold st">${esc(l)}</span>`));
+ if(x.inf&&!b.tipo)c.push('<span class="chip st">tema da passagem</span>');
+ return c.join('');
+}
+function sugLinha(x,i){
+ const m=x.m,on=SG.sel.includes(m.id),u=uso(m.id);
+ return `<div class="li" onclick="detMusica(${m.id})"><div style="flex:1;min-width:0"><div class="tm">${esc(m.titulo)} <span class="mut sm">${esc(m.autor||'')}</span></div>
+  <div style="margin-top:3px">${sugChip(x)}${x.dias!==null&&x.dias<14?`<span class="chip rd st">tocada há ${x.dias} dia(s)</span>`:!u.n?'<span class="chip st">nunca tocada</span>':''}</div>
+  <div class="bar" style="margin-top:6px;max-width:220px"><i style="width:${x.pct}%"></i></div></div>
+  <span class="chip gold">${esc(m.tom_original||'—')}</span>
+  <button class="btn s ${on?'':'sec'}" onclick="event.stopPropagation();sugTog(${m.id})">${on?'✓ No repertório':'+ Repertório'}</button></div>`;
+}
+function sugTog(id){const i=SG.sel.indexOf(id);i<0?SG.sel.push(id):SG.sel.splice(i,1);vSug(true)}
+function sugCampo(k,v){SG[k]=v}
+function sugCulto(v){
+ SG.culto=+v;const c=S.cultos.find(x=>x.id===SG.culto);
+ if(c){if(c.tema)SG.tema=c.tema;if(c.texto_base)SG.texto=c.texto_base;vSug()}
+}
+function vSug(manter){
+ const M=MAP(),r=SG.r;
+ head('Sugestor de músicas','Informe o tema e o texto bíblico da mensagem do pastor — o sistema indica as músicas que combinam');
+ const futuros=S.cultos.filter(c=>c.data>=hoje());
+ const form=`<div class="card"><div class="row"><div style="flex:2"><label>Tema da mensagem</label><input value="${esc(SG.tema)}" placeholder="Ex.: A graça que nos sustenta nas provas" oninput="sugCampo('tema',this.value)" onkeydown="if(event.key==='Enter')sugGo()"></div>
+  <div style="flex:1.4"><label>Texto bíblico</label><input value="${esc(SG.texto)}" placeholder="Ex.: Romanos 8:28-39; Salmos 23" oninput="sugCampo('texto',this.value)" onkeydown="if(event.key==='Enter')sugGo()"></div></div>
+  <label>Resumo da mensagem ou versículos colados <span style="text-transform:none;letter-spacing:0;font-weight:500">(opcional — quanto mais contexto, melhor a sugestão)</span></label><textarea style="min-height:64px" oninput="sugCampo('resumo',this.value)" placeholder="Cole aqui o resumo, os tópicos do sermão ou o texto dos versículos">${esc(SG.resumo)}</textarea>
+  <div class="row" style="margin-top:10px;align-items:end"><div style="flex:1.4"><label>Para qual culto?</label><select onchange="sugCulto(this.value)"><option value="0">— apenas pesquisar —</option>${futuros.map(c=>`<option value="${c.id}" ${SG.culto===c.id?'selected':''}>${fmtD(c.data)} · ${c.periodo}${c.tema?' · '+esc(c.tema):''}</option>`).join('')}</select></div>
+  <button class="btn" style="flex:0 0 auto" onclick="sugGo()">✨ Analisar e sugerir</button></div></div>`;
+ if(!r){$('#body').innerHTML=form+`<div class="card" style="margin-top:16px"><h2>Como funciona</h2><div class="mut">1. Digite o <b>tema</b> e o <b>texto bíblico</b> que o pastor passou.<br>2. O sistema reconhece os temas da mensagem (graça, provas, adoração, família…) e compara o <b>trecho bíblico</b> com a base bíblica de cada música do repertório.<br>3. Você recebe as músicas mais aderentes, com o motivo de cada sugestão, e um repertório proposto que pode ajustar e aplicar direto no culto.</div></div>`;return}
+ const sel=SG.sel.map(id=>M[id]).filter(Boolean);
+ const lim=SG.mais?r.res.length:12;
+ const dica=!r.res.length?`<div class="card" style="margin-top:16px"><div class="empty">Nenhuma música combinou com esse tema. Tente palavras mais gerais (ex.: “confiança”, “graça”, “adoração”) ou informe o texto bíblico.</div></div>`:'';
+ const lido=`<div class="card" style="margin-top:16px"><h2 style="margin-bottom:8px">O que o sistema entendeu</h2>
+  <div style="margin-bottom:6px"><span class="mut sm">Temas da mensagem:</span> ${r.temas.map(t=>`<span class="chip gold st">${esc(t)}</span>`).join('')||'<span class="mut sm">nenhum tema reconhecido no texto</span>'}</div>
+  <div style="margin-bottom:6px"><span class="mut sm">Texto bíblico:</span> ${r.urefs.map(u=>`<span class="chip gr st">📖 ${esc(u.txt)}</span>`).join('')||(SG.texto.trim()?'<span class="chip rd st">não reconheci a referência — escreva como “Romanos 8:28-39”</span>':'<span class="mut sm">não informado</span>')}</div>
+  ${r.urefs.length?`<div><span class="mut sm">Essa passagem já inspira</span> <b>${r.ancoras}</b> <span class="mut sm">música(s) do repertório${r.inf.length?' · temas associados:':''}</span> ${r.inf.slice(0,4).map(t=>`<span class="chip st">${esc(t)}</span>`).join('')}</div>`:''}</div>`;
+ const prop=`<div class="card" style="margin-top:16px;border-color:color-mix(in srgb,var(--pri) 45%,var(--line))"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="flex:1;margin:0">Repertório proposto <span class="mut sm">· ${sel.length} música(s)</span></h2>
+  <button class="btn s sec" onclick="sugCopiar()">Copiar lista</button>${isEd()?`<button class="btn s" onclick="sugAplicar()" ${SG.culto&&sel.length?'':'disabled title="Escolha o culto acima"'}>Aplicar no culto</button>`:''}</div>
+  ${sel.map((m,i)=>`<div class="li" style="cursor:default"><span class="num">${i+1}</span><div style="flex:1"><div class="tm">${esc(m.titulo)}</div><div class="mut sm">${esc(m.autor||'')}</div></div><span class="chip gold">${esc(m.tom_original||'—')}</span><button class="btn s dng" onclick="sugTog(${m.id})">×</button></div>`).join('')||'<div class="mut">Adicione músicas da lista abaixo.</div>'}
+  <div class="mut sm" style="margin-top:6px">${isEd()?(SG.culto?'Será adicionado ao final do repertório do culto escolhido; as músicas que já estão lá não se repetem.':'Escolha o culto no topo para aplicar.'):'Somente líderes aplicam no culto — você pode copiar a lista.'}</div></div>`;
+ const lista=`<div class="card" style="margin-top:16px"><h2 style="margin-bottom:6px">Músicas que combinam <span class="mut sm">· da mais aderente para a menos</span></h2>${r.res.slice(0,lim).map(sugLinha).join('')}
+  ${r.res.length>lim?`<div style="text-align:center;margin-top:10px"><button class="btn sec" onclick="SG.mais=true;vSug(true)">Ver mais ${r.res.length-lim}</button></div>`:''}</div>`;
+ const y=window.scrollY;$('#body').innerHTML=form+lido+prop+dica+(r.res.length?lista:'');if(manter)window.scrollTo(0,y);
+}
+function sugGo(){sugRodar();vSug()}
+function sugCopiar(){const M=MAP();copy(`🎶 *Sugestão de repertório*${SG.tema?'\n📖 '+SG.tema+(SG.texto?' – '+SG.texto:''):''}\n\n`+SG.sel.map((id,i)=>`${i+1}. ${M[id]?.titulo} (${M[id]?.tom_original||'—'})`).join('\n'))}
+async function sugAplicar(){
+ const c=S.cultos.find(x=>x.id===SG.culto);if(!c||!SG.sel.length)return;
+ const ja=new Set(c.culto_musicas.map(x=>x.musica_id)),novos=SG.sel.filter(id=>!ja.has(id));
+ if(!novos.length)return toast('Essas músicas já estão no culto');
+ const base=c.culto_musicas.reduce((m,x)=>Math.max(m,x.ordem),-1)+1;
+ if(!await run(sb.from('culto_musicas').insert(novos.map((id,i)=>({culto_id:c.id,musica_id:id,ordem:base+i})))))return;
+ const up={};if(!c.tema&&SG.tema.trim())up.tema=SG.tema.trim();if(!c.texto_base&&SG.texto.trim())up.texto_base=SG.texto.trim();
+ if(Object.keys(up).length)await run(sb.from('cultos').update(up).eq('id',c.id));
+ toast(novos.length+' música(s) adicionada(s) ao culto ✓');await loadAll();nav('escalas',c.id);
+}
+/* dentro do formulário do culto */
+function sugForm(){
+ const tema=document.querySelector('#fc [name=tema]').value,texto=document.querySelector('#fc [name=texto_base]').value;
+ if(!tema.trim()&&!texto.trim())return toast('Preencha o tema e/ou o texto base do culto acima');
+ const r=sugerir({tema,texto}),ja=new Set(CF.musicas.map(x=>x.musica_id)),l=r.res.filter(x=>!ja.has(x.m.id)).slice(0,8);
+ SG={...SG0(),tema,texto,r,sel:propor(r.res)};
+ $('#sgx').innerHTML=(r.temas.length||r.urefs.length?`<div class="mut sm" style="margin-bottom:6px">${r.temas.map(t=>`<span class="chip gold st">${esc(t)}</span>`).join('')}${r.urefs.map(u=>`<span class="chip gr st">📖 ${esc(u.txt)}</span>`).join('')}</div>`:'')
+  +(l.map(x=>`<div class="li" onclick="addM(${x.m.id});sugForm()"><div style="flex:1;min-width:0"><b>${esc(x.m.titulo)}</b> <span class="mut sm">${esc(x.m.autor||'')}</span><div>${sugChip(x)}</div></div><span class="chip gold">${esc(x.m.tom_original||'—')}</span><span class="btn s sec">+ Adicionar</span></div>`).join('')||'<div class="mut sm">Nada encontrado — tente palavras mais gerais.</div>')
+  +`<div style="margin-top:8px"><a href="#" style="color:var(--pri);font-weight:600" onclick="closeModal();nav('sug');return false">Abrir análise completa →</a></div>`;
 }
 
 /* ---------- Dados & Excel ---------- */
